@@ -66,7 +66,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 11</small>
+<h1>魔砲相克</h1><small>版 12</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -700,7 +700,7 @@ function slashes(a,b,el,t,p){
 }
 const CMD=[['→ 横斬り',0],['↘ 袈裟斬り',45],['↙ 逆袈裟',135],['↓ 唐竹割り',90],['↑ 突き',-90]];
 function swordDraw(t){
- if(!(g.msword||g.esword)||t<g.me.delay)return;
+ if(!g.msword||t<g.me.delay)return;
  if(!g.cmd||t-g.cmd.at>1.6)g.cmd={c:CMD[rnd(CMD.length)|0],at:t};
  const m=g.cmd;if(m.done)return;text(m.c[0],330,44,'#fff');
  ctx.strokeStyle='#ffe36e';ctx.lineWidth=4;for(const r of [34,34+Math.max(0,1-(t-m.at))*90]){ctx.beginPath();ctx.arc(360,380,r,0,7);ctx.stroke()}
