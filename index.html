@@ -319,7 +319,7 @@ function loop(now){
 // [名前, 威力倍率, 色, 解放に必要な累計pt]
 const RODS=[['木の杖',1,'#8a5a32',0],['百均の杖',1.08,'#ff7eb6',300],['デパートのセールで買った杖',1.16,'#5db7ff',800],
 ['貴族の杖',1.26,'#c58bff',1600],['伝説の杖',1.38,'#ffc43d',3000],['古代の杖',1.52,'#4fd6a0',5000],['神話の杖',1.7,'#e8f6ff',8000],
-['ミシックロッド',2,'#ff4fd8',1e9],['アルティメットロッド',2.5,'#fff27a',1e9],
+['ミシックロッド',2,'#ff4fd8',1e9],['アルティメットロッド',2.35,'#fff27a',1e9],
 ['天日杖プロミネンス',1,'#ff5a36',1e9,'fire'],['月潮杖ルナ・タイド',1,'#3da5ff',1e9,'water'],['日輪杖コロナ・レガリア',1,'#ffe36e',1e9,'light'],
 ['刻凍杖クロノ・フロスト',1,'#a8f0ff',1e9,'ice'],['冥葬杖タナトス・ヴェイル',1,'#b46bff',1e9,'dark'],['星樹杖ユグド・アストラ',1,'#58d66b',1e9,'wood']];
 // [名前, 属性, 技[名前, 効果]]。並びは杖(9番〜)と同じ
@@ -354,7 +354,7 @@ function menu(){
  const next=RODS.find((r,i)=>i<7&&!has(i));
  $('meta').innerHTML=`<h2>${S.pt}pt</h2>${next?`次の杖まで累計あと${next[3]-S.total}pt`:'通常の杖はすべて解放済み'}`;
  $('rods').innerHTML=$('skills').innerHTML='';
- RODS.forEach((r,i)=>{if(has(i))btn(`${rod(i)} ${r[4]?`${EL[r[4]].n}×2.2`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},'rods')});
+ RODS.forEach((r,i)=>{if(has(i))btn(`${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},'rods')});
  S.own.forEach(k=>btn(`${SK[k][0]}${limText(k)}<br><small>${SK[k][1]}</small>`,S.eq.includes(k),()=>{S.eq=S.eq.includes(k)?S.eq.filter(x=>x!==k):[...S.eq,k].slice(-3);save();menu()},'skills'));
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
@@ -409,7 +409,7 @@ $('g1').onclick=()=>pull(1);$('g10').onclick=()=>pull(10);
 const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,l-20)*.1;
 function metaStart(foe){
  const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
- g.me.power*=RODS[S.rod][4]===g.me.el?2.2:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
+ g.me.power*=RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
  if(S.eq.includes('rechant')&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
  if(cv2==='slow'){g.cpu.delay+=3;g.cpu.power+=.25}
