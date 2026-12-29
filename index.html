@@ -49,23 +49,23 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 #gbtn button:disabled{background:#3a3460;color:#cfc8f0;border-color:#8a7ed0;box-shadow:none;cursor:default}
 #gbtn small{display:block;font-size:.9rem}
 #cinfo{display:block;min-height:1.4em;text-align:left;color:#ffe36e}
+.modal{position:fixed;inset:0;z-index:8;background:#171233;overflow:auto;padding:16px}
+#skills button{width:47%;vertical-align:top}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 5</small>
+<h1>魔砲相克</h1><small>版 6</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
 <div id="els"></div>
 <div id="meta"></div><h2>杖</h2><div id="rods"></div>
-<h2>スキル(3つまで装備)</h2><div id="skills"></div>
+<p><button id="bskill"></button> <button id="bvow"></button> <button id="bdraw" hidden>杖のお絵描き</button></p>
 <div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
-<div id="urs"></div>
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
-<h2>縛りを結ぶ</h2>
-<div id="vows"></div>
+
 <label>詠唱(属性らしいほど強い。長いほど発射は遅い)<input type="text" id="chant" maxlength="60" placeholder="例:紅蓮の焔よ、全てを灼き尽くせ"></label><small id="cinfo"></small>
 <p><button id="random">ランダムマッチ</button></p>
 <p><button id="host">部屋を作る</button> <input id="code" inputmode="numeric" maxlength="6" placeholder="部屋番号"> <button id="join">参加する</button></p><p id="net" role="status"></p>
@@ -74,6 +74,9 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
 <section id="result" hidden><h2 id="verdict"></h2><button id="again">もう一度</button><div id="ad">広告枠</div></section>
 </main><div id="gacha" hidden></div>
+<div id="mskill" class="modal" hidden><h2>スキル(3つまで)</h2><div id="skills"></div><div id="urs"></div><button class="close">決定</button></div>
+<div id="mvow" class="modal" hidden><h2>縛りを結ぶ</h2><div id="vows"></div><button class="close">決定</button></div>
+<div id="mdraw" class="modal" hidden><h2>杖を描く</h2><p>長い一本線で杖、丸で魔法陣。色で属性が決まる</p><div id="pens"></div><canvas id="dc" width="200" height="400" style="width:220px;touch-action:none;background:#000"></canvas><p><button id="dclear">消す</button> <button id="dsave">完成</button> <button class="close">閉じる</button></p><p id="dres"></p></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
 <script>
 const EL={
@@ -136,6 +139,7 @@ burn:['燃尽','最初は+60%、徐々に弱まる',0],
 loss:['血盟','負けたら30秒遊べない',.12],
 vNoSkill:['封技','スキルを一切使わない',.3],vOne:['一技','スキルは1試合に1回だけ',.12],vMute:['沈黙','詠唱をしない',.15],
 vPlain:['無相','属性の有利を捨てる',.1],vTired:['枷','連打の上乗せが半分になる',.15],
+vDeep:['崖っぷち','敵に大きく押された位置から開始',.6],vLate:['大詠唱','発射が6秒遅れる',.7],vNoUr:['凡庸','ウルトラレアを使わない',.08],
 showVow:['縛り開示','自分の縛りを相手に明かす',.05],showPow:['威力開示','自分の威力を相手に明かす',.05],
 peekPow:['威力看破','自分と相手の威力が見える',-.05],peekVow:['縛り看破','相手の縛りが見える',-.05]};
 for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="${k}"> ${n}:${d}${b?`(威力${b>0?'+':''}${Math.round(b*100)}%)`:''}</label>`)}
@@ -218,6 +222,7 @@ function aura(a,b,wa,wb,el,t,p){
 }
 function staff(el,t,kick){
  ctx.save();ctx.translate(kick,kick);ctx.lineCap='round';
+ if(S.rod===15){ctx.translate(440,598);ctx.rotate(-.7);ctx.drawImage(myImg,-100,-60);ctx.restore();return}
  const R=RODS[S.rod];ctx.shadowColor=R[2];ctx.shadowBlur=Math.min(S.rod,8)*5;ctx.strokeStyle=R[2];ctx.lineWidth=30;ctx.beginPath();ctx.moveTo(610,800);ctx.lineTo(450,610);ctx.stroke();
  ctx.strokeStyle=R[2];ctx.lineWidth=7;ctx.beginPath();ctx.arc(440,598,32,0,5);ctx.stroke();
  ctx.shadowColor=ctx.fillStyle=EL[el].c;ctx.shadowBlur=50;
@@ -231,12 +236,12 @@ function startGame(foeData,boss){
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  const v={};for(const k in VOWS)v[k]=$(k).checked;
  const keys=Object.keys(EL),foe=boss?boss[1]:foeData?foeData.el:keys[rnd(keys.length)|0],chant=v.vMute?'':$('chant').value.trim(),ch=judgeChant(chant,mine);
- const me={el:mine,power:1+ch.bonus,delay:ch.delay+(v.slow?3:0),boost:0};
+ const me={el:mine,power:1+ch.bonus,delay:ch.delay+(v.slow?3:0)+(v.vLate?6:0),boost:0};
  for(const k in VOWS)if(v[k])me.power+=VOWS[k][2];
  const cpu={el:foe,power:1.1+rnd(.9),delay:1+rnd(2),boost:0};
  me.power*=v.vPlain?1:adv(mine,foe);
  
- g={me,cpu,v,chant,x:v.back?.3:.5,t:0,last:performance.now(),fx:[],combo:0,msg:'',msgT:0,shake:0,hit:{},beat:0};
+ g={me,cpu,v,chant,x:v.vDeep?.2:v.back?.3:.5,t:0,last:performance.now(),fx:[],combo:0,msg:'',msgT:0,shake:0,hit:{},beat:0};
  $('info').textContent=`あなた:${EL[mine].n} 威力${me.power.toFixed(2)} / CPU:${EL[foe].n} 威力${cpu.power.toFixed(2)}`;
  $('tap').textContent=v.rhythm?'拍に合わせて叩く':'連打して押し込め';
  metaStart(foeData);if(foeData){cpu.delay=0;cpu.power=0}
@@ -258,7 +263,8 @@ function tap(){
   g.combo=ok?g.combo+1:0;g.msg=ok?'見事':'乱れた';
   g.me.boost=Math.max(-.5,Math.min(.9,g.me.boost+(ok?.18:-.25)));
   if(!ok){tone(110,.2,'sawtooth');g.msgT=.5;return}
- }else{g.combo++;g.msg='';g.me.boost=Math.min(g.v.vTired?.35:.7,g.me.boost+.09)}
+ }else{g.combo++;g.msg='';g.me.boost=Math.min(g.gold?2:g.v.vTired?.35:.7,g.me.boost+.09)}
+ if(g.gold&&S.pt>=50){S.pt-=50;g.me.boost=Math.min(2,g.me.boost+.12);g.combo+=4;g.msg=`-50pt (残り${S.pt})`;save()}
  g.msgT=.5;g.shake=6+Math.min(g.combo,30)/3;
  const f=220*2**(Math.min(g.combo,36)/18);tone(f,.1,'square',.1,f*2);tone(90,.15,'sine',.3,40);
  spark(440,598,EL[g.me.el].c,14,350);
@@ -294,7 +300,7 @@ function loop(now){
  if(g.boss)bossDraw(t);
  const u=p&&q?g.x:p?Math.max(.05,g.x):Math.min(.95,g.x),C=at(u);
  if(q){beam(B,C,w(1)*Math.min(q,5)*.7,w(u)*Math.min(q,5)*.7,cpu.el,t);aura(B,C,w(1)*Math.min(q,5)*.7,w(u)*Math.min(q,5)*.7,cpu.el,t,q)}
- if(p){beam(A,C,w(0)*Math.min(p,5)*.7,w(u)*Math.min(p,5)*.7,me.el,t);aura(A,C,w(0)*Math.min(p,5)*.7,w(u)*Math.min(p,5)*.7,me.el,t,p);if(p>=3.8)g.shake=Math.max(g.shake,4)}
+ const pw=t<g.one?.8:Math.min(p,5);if(p){beam(A,C,w(0)*pw*.7,w(u)*pw*.7,me.el,t);aura(A,C,w(0)*pw*.7,w(u)*pw*.7,me.el,t,p);if(p>=3.8)g.shake=Math.max(g.shake,4)}
  if(p&&q){const r=w(u)*1.6+rnd(14);ctx.fillStyle='#fff';ctx.shadowColor=EL[me.el].c;ctx.shadowBlur=60;ctx.beginPath();ctx.arc(...C,r,0,7);ctx.fill();ctx.shadowBlur=0;
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
@@ -311,8 +317,8 @@ function loop(now){
 
  const theirs=g.foe?.vows.includes('short'),limit=v.short||theirs?15:40;let win;
  if(net&&!net.host){if(g.end===undefined)return requestAnimationFrame(loop);win=g.end}
- else{if(g.x>.04&&g.x<.96&&t<limit)return requestAnimationFrame(loop);
-  win=t>=limit&&v.short?false:t>=limit&&theirs?true:g.x>.5;if(net)send({end:!win})}
+ else{if(g.x>.04&&g.x<.96&&t-g.t0<limit)return requestAnimationFrame(loop);
+  win=t-g.t0>=limit&&v.short?false:t-g.t0>=limit&&theirs?true:g.x>.5;if(net)send({end:!win})}
  g.done=true;
  const sec=v.loss&&!win?30:v.ban?30:0;
  if(sec)try{localStorage.setItem('banUntil',Date.now()+sec*1000)}catch(e){}
@@ -343,8 +349,10 @@ overdrive:['超過駆動','5秒間1.8倍、その後3秒弱体化'],awaken:['覚
 meteor:['流星群','ぶつかり合いを大きく押し返す'],pierce:['貫通撃','結界を砕いて押し込む'],freeze:['氷縛','4秒間、敵の威力を4割減'],
 curse:['衰弱の呪い','8秒間、敵の威力を25%減'],volley:['爆裂乱舞','8秒間、敵を大きく弱らせる'],breaker:['術式破壊','敵の強化・結界・投擲を打ち消す'],
 ward:['聖域','6秒間、妨害を無効化'],haste:['時の加速','他のスキルの待ち時間を6秒短縮'],revive:['不屈','10秒以内に追い詰められたら押し戻す'],
-balance:['仕切り直し','押し合いを中央に戻す(劣勢の時だけ)'],thunder:['雷槌','少し押し返し、威力を2秒上げる'],echo:['残響','詠唱の威力がもう一度乗る(6秒)']};
-const UR={wall:['無限の壁','8秒間、敵のビームが届かない'],zan:['ザンルアティ','長押しで溜めて、離すと一気に放出'],rain:['アブソリュートレイン','8秒間、画面を弾いて斬撃を飛ばす']};
+balance:['仕切り直し','押し合いを中央に戻す(劣勢の時だけ)'],thunder:['雷槌','少し押し返し、威力を2秒上げる'],echo:['残響','詠唱の威力がもう一度乗る(6秒)'],
+quake:['地鳴り','少し押して敵の呪言を解く'],focus:['精神統一','8秒間、威力1.2倍'],last:['背水の一撃','劣勢なら大きく押し返す']};
+const UR={wall:['無限の壁','8秒間、敵のビームが届かない'],zan:['ザンルアティ','長押しで溜めて、離すと一気に放出'],rain:['アブソリュートレイン','8秒間、画面を弾いて斬撃を飛ばす'],
+gold:['金の重み','連打1回ごとに50pt失い、威力と連打数が跳ね上がる'],vtr:['VTR','撃ち始めまで巻き戻す'],one:['一極集中','4秒間威力3倍。その後は激減']};
 const POW=['surge','clone','frenzy','gamble','comeback','drain','overdrive','awaken','fever'];
 const lim=k=>1+(S.lb[k]||0)*.001; // 限界突破 0.1%ずつ、最大+10%
 const limText=k=>S.lb[k]?` <b style="color:#ffd45a">+${(S.lb[k]/10).toFixed(1)}%</b>`:'';
@@ -364,7 +372,7 @@ function menu(){
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
  $('g1').disabled=S.pt<100;$('g10').disabled=S.pt<900;
- $('gu').disabled=S.pt<10000||S.ur.length>=3;urMenu();
+ urMenu();
 }
 function pull(n){
  const cost=n>1?900:100;if(S.pt<cost)return;S.pt-=cost;
@@ -415,7 +423,7 @@ $('g1').onclick=()=>pull(1);$('g10').onclick=()=>pull(10);
 const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,l-20)*.1;
 function metaStart(foe){
  const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
- g.me.power*=RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
+ g.me.power*=S.rod===15?(S.custom.els.includes(g.me.el)?S.custom.m:1+(S.custom.m-1)*.4):RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
  if(S.eq.includes('rechant')&&!g.v.vNoSkill&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
  if(cv2==='slow'){g.cpu.delay+=3;g.cpu.power+=.25}
@@ -427,9 +435,9 @@ function metaStart(foe){
  if(foe){shown[0]=`対人戦 あなた ${EL[g.me.el].n} / 相手 ${EL[foe.el].n}`;const i=shown.findIndex(x=>x.startsWith('相手の縛り'));if(i>0)shown.splice(i,1);if(v.peekVow||foe.vows.includes('showVow'))shown.push('相手の縛り:'+(foe.vows.map(k=>VOWS[k]?.[0]).join('、')||'なし'));
   if(net.host)g.x=.5-(v.back?.2:0)+(foe.vows.includes('back')?.2:0)}
  $('info').textContent=shown.join(' | ');
- $('acts').innerHTML='';Object.assign(g,{used:0,wall:0,rain:0,zan:0,zp:0,hold:null,swipe:null,cuts:[],n:0});
+ $('acts').innerHTML='';Object.assign(g,{t0:0,gold:0,one:0,d0:g.me.delay,used:0,wall:0,rain:0,zan:0,zp:0,hold:null,swipe:null,cuts:[],n:0});
  if(!g.v.vNoSkill){S.eq.forEach(k=>g.cd[k]={b:btn(SK[k][0],false,()=>use(k),'acts'),at:0});
-  const u=S.ueq;if(u&&S.ur.includes(u)&&left(u)<=0){const b=btn('★'+UR[u][0],false,()=>useUR(u,b),'acts');b.style.borderColor='#ff5ad0'}}
+  const u=S.ueq;if(u&&S.ur.includes(u)&&!g.v.vNoUr){const b=btn('★'+UR[u][0],false,()=>useUR(u,b),'acts');b.style.borderColor='#ff5ad0'}}
 }
 function say(t){g.say=t;g.sayT=1.5}
 function use(k){
@@ -437,7 +445,8 @@ function use(k){
  const c=g.cd[k],t=g.t;if(g.done||t<g.me.delay||t<c.at||g.v.vOne&&g.used)return;g.used=1;
  if(k==='balance'&&g.x<.5){if(!net||net.host)g.x=.5;else send({sk:'push',v:.5-g.x})}
  if(k==='thunder'){shove(.06);g.b.thunder=t+2}
- if(k==='echo')g.b.echo=t+6;
+ if(k==='echo')g.b.echo=t+6; if(k==='quake'){shove(.05);g.mute=0;g.shake=40}
+ if(k==='focus')g.b.focus=t+8; if(k==='last'&&g.x<.35)shove(.2);
  const L=lim(k),n=POW.includes(k)?S.eq.filter(x=>POW.includes(x)).length:1,d=L/(1+.35*(n-1));
  c.len=(k==='notap'||k==='noskill'?30:k==='bomb'?22:12*(1+.35*(n-1)))/L;c.at=k==='rechant'?1e9:t+c.len;say(SK[k][0]);tone(600,.3,'square',.12,150);
  if(k==='shock'&&(!net||net.host)){g.x=Math.min(.9,g.x+.1);g.shake=30}
@@ -474,7 +483,7 @@ function metaStep(p,q){
  if(net){if(on('stopped'))p=0;else if(p&&on('drained'))p-=.25}else if(on('stop'))q=0;
  if(on('ward')){g.mute=g.hurt=g.bweak=g.bdrain=g.bstop=g.veil=0;b.stopped=b.drained=b.frozen=b.cursed=0}
  if(on('fever'))g.me.boost=.9;
- if(p){if(on('thunder'))p+=.6;if(on('echo'))p+=judgeChant(g.chant,g.me.el).bonus;if(t<g.rain)p*=1.3;if(t<g.zan)p+=g.zp}
+ if(p){if(on('thunder'))p+=.6;if(on('focus'))p*=1.2;if(g.one)p*=t<g.one?3:.35;if(on('echo'))p+=judgeChant(g.chant,g.me.el).bonus;if(t<g.rain)p*=1.3;if(t<g.zan)p+=g.zp}
  if(p){if(on('od'))p*=1.8;else if(t<b.od+3)p*=.6;if(on('awaken'))p*=1.35;if(on('frozen'))p*=.6;if(on('cursed'))p*=.75}
  if(q&&!net){if(on('freeze'))q*=.6;if(on('curse'))q*=.75;if(t<g.brage)q*=1.25}
  if(on('revive')&&g.x<.15){b.revive=0;say('不屈!');if(!net||net.host)g.x=.45;else send({sk:'revive'})}
@@ -498,6 +507,7 @@ function metaDraw(dt){
 }
 function metaEnd(win){
  const get=win?100+g.lv*30:20;S.pt+=get;S.total+=get;
+ if(win&&!g.foe&&!g.boss&&g.lv>=100)S.clear=1;
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<100)S.max++;
  let extra='';
  if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
@@ -510,24 +520,47 @@ function metaEnd(win){
   $('verdict').textContent+=` ⚠ ${boss[0]} が現れた…`;tone(70,2.5,'sawtooth',.25,35);
   setTimeout(()=>startGame(null,boss),3000)}
 }
-const left=k=>Math.max(0,Math.ceil(((S.ucd[k]||0)-Date.now())/1000));
 function urMenu(){
- $('urs').innerHTML=S.ur.length?'<h2>ウルトラレア(1つ装備)</h2>':'';
- for(const k of S.ur){const s=left(k);
-  btn(`★${UR[k][0]}<br><small>${UR[k][1]}${s?`(あと${s}秒)`:''}</small>`,S.ueq===k,()=>{S.ueq=S.ueq===k?'':k;save();urMenu()},'urs');
-  if(s){const b=btn('1000ptで回復',false,()=>{if(S.pt<1000)return;S.pt-=1000;S.ucd[k]=0;save();menu()},'urs');b.disabled=S.pt<1000}}
+ $('urs').innerHTML=S.ur.length?'<h2>ウルトラレア(1つ・使うと消滅)</h2>':'';
+ for(const k of new Set(S.ur))btn(`★${UR[k][0]} ×${S.ur.filter(x=>x===k).length}<br><small>${UR[k][1]}</small>`,S.ueq===k,()=>{S.ueq=S.ueq===k?'':k;save();urMenu()},'urs');
 }
-setInterval(()=>{if(!$('setup').hidden&&S.ur.some(k=>(S.ucd[k]||0)>Date.now()-1500))urMenu()},1000);
-$('gu').onclick=()=>{const pool=Object.keys(UR).filter(k=>!S.ur.includes(k));if(S.pt<10000||!pool.length)return;
- S.pt-=10000;const k=pool[rnd(pool.length)|0];S.ur.push(k);S.ueq=k;save();
- ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r8">UR ${UR[k][0]}</b>`])};
+const guWait=()=>Math.max(0,Math.ceil(((S.guAt||0)+60000-Date.now())/1000));
+setInterval(()=>{const w=guWait();$('gu').disabled=S.pt<10000||w>0;$('gu').querySelector('small').textContent=w?`あと${w}秒`:'10000pt'},300);
+$('gu').onclick=()=>{if(S.pt<10000||guWait())return;const keys=Object.keys(UR),k=keys[rnd(keys.length)|0];
+ S.pt-=10000;S.guAt=Date.now();S.ur.push(k);S.ueq=k;save();menu();ultraShow(k)};
+function ultraShow(k){
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const G=$('gacha');G.hidden=false;G.innerHTML='<canvas></canvas>';const c=G.firstChild,x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,R=Math.min(W,H)*.4;
+ c.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-height:none';
+ const cracks=Array.from({length:14},(_,i)=>{let a=i*.45,r=0;return Array.from({length:8},()=>{r+=R*.3;a+=rnd(.6)-.3;return [Math.cos(a)*r,Math.sin(a)*r]})});
+ [0,.5,1,1.4].forEach(d=>setTimeout(()=>tone(55,.25,'sine',.5,30),d*1000));setTimeout(()=>tone(100,2,'sawtooth',.3,1600),1800);
+ let t0;(function f(now){
+  if(!c.isConnected)return;t0=t0||now||performance.now();const t=((now||t0)-t0)/1000;
+  x.fillStyle='#000';x.fillRect(0,0,W,H);x.save();x.translate(W/2,H/2);x.shadowBlur=25;x.shadowColor=x.strokeStyle=x.fillStyle='#ffc830';x.lineWidth=3;
+  if(t<3){const n=Math.min(8,t*4);for(const l of cracks){x.beginPath();x.moveTo(0,0);l.slice(0,n).forEach(p=>x.lineTo(...p));x.stroke()}}
+  if(t>1.8)for(let i=1;i<5;i++){x.save();x.rotate(t*(i%2?i:-i)*.5);const r=R*i/3*Math.min(1,t-1.8);x.beginPath();x.arc(0,0,r,0,7);for(let j=0;j<=6;j++)x.lineTo(Math.cos(j*2.094+i)*r,Math.sin(j*2.094+i)*r);x.stroke();x.restore()}
+  if(t>3){x.strokeStyle=x.fillStyle='#fff';
+   for(let i=0;i<18;i++){const a=i*2.4+t,d=(t*300+i*47)%(R*2);x.beginPath();
+    if(k==='wall'){for(let j=0;j<7;j++)x.lineTo(Math.cos(a)*d+25*Math.cos(j*1.047),Math.sin(a)*d+25*Math.sin(j*1.047));x.stroke()}
+    else if(k==='rain'){x.moveTo(Math.cos(a)*d-60,Math.sin(a)*d-60);x.lineTo(Math.cos(a)*d+60,Math.sin(a)*d+60);x.stroke()}
+    else{x.arc(Math.cos(a)*(R*2-d),Math.sin(a)*(R*2-d),k==='gold'?9:4,0,7);x.fill()}}
+   x.textAlign='center';x.font=`bold ${W*.11}px serif`;x.fillStyle='#ffd45a';x.fillText('ULTRA RARE',0,-20);x.fillStyle='#fff';x.fillText(UR[k][0],0,W*.12,W*.9)}
+  x.restore();if(t>2.9&&t<3.4){x.fillStyle=`rgba(255,255,255,${(3.4-t)*2})`;x.fillRect(0,0,W,H)}
+  if(t<6)requestAnimationFrame(f)})();
+ setTimeout(()=>c.onclick=()=>{G.hidden=true;G.innerHTML='';menu()},3200);
+}
 function shove(v){if(!net||net.host)g.x=Math.min(.95,g.x+v);else send({sk:'push',v})}
 function useUR(k,b){
  const t=g.t;if(g.done||b.disabled||t<g.me.delay||g.v.vOne&&g.used)return;
- g.used=1;b.disabled=true;S.ucd[k]=Date.now()+300000;save();say(UR[k][0]+'!');g.shake=30;tone(80,1,'sawtooth',.3,900);
- if(k==='wall')g.wall=t+8;
+ g.used=1;b.disabled=true;S.ur.splice(S.ur.indexOf(k),1);if(!S.ur.includes(k))S.ueq='';save();say(UR[k][0]+'!');g.shake=30;tone(80,1,'sawtooth',.3,900);
+ if(k==='wall')g.wall=t+8; if(k==='gold')g.gold=1; if(k==='one')g.one=t+4;
+ if(k==='vtr'){rewind();send({sk:'vtr'})}
  if(k==='zan'){g.hold={start:0};g.msg='長押しで溜めろ';g.msgT=2}
  if(k==='rain'){g.rain=t+8;g.n=0;g.msg='画面を弾け';g.msgT=2}
+}
+function rewind(){
+ const t=g.t;Object.assign(g,{x:.5,t0:t,fired:0,shot:null,b:{},one:0,gold:0,zan:0,rain:0,wall:0,guard:0,mute:0,hurt:0,weak:0,next:t+8});
+ g.me.boost=0;g.me.delay=t+g.d0;if(!net)g.cpu.delay=t+1.5;for(const k in g.cd)g.cd[k].at=0;g.shake=40;
 }
 function release(){
  const h=g.hold;if(!h||!h.start)return;const r=Math.min(1,(g.t-h.start)/4);
@@ -554,7 +587,34 @@ function ultraDraw(t,dt){
   ctx.beginPath();ctx.moveTo(-320,0);ctx.quadraticCurveTo(0,-45,320,0);ctx.quadraticCurveTo(0,-8,-320,0);ctx.fill();ctx.restore()}
  ctx.restore();
 }
-menu();
+const myImg=new Image();
+function setCustom(){const u=S.custom;if(!u)return;myImg.src=u.img;RODS[15]=[`自作の杖(${u.els.map(e=>EL[e].n).join('・')})`,u.m,EL[u.els[0]].c,1e9];if(!S.gr.includes(15))S.gr.push(15)}
+const dc=$('dc'),dx=dc.getContext('2d');let pen='fire',strokes=[],cur=null;
+for(const k in EL){const b=btn(EL[k].n,false,()=>pen=k,'pens');b.style.borderColor=EL[k].c}
+const pos=e=>{const r=dc.getBoundingClientRect();return [(e.clientX-r.left)*200/r.width,(e.clientY-r.top)*400/r.height]};
+dc.onpointerdown=e=>{dc.setPointerCapture(e.pointerId);cur={el:pen,p:[pos(e)]};strokes.push(cur)};
+dc.onpointermove=e=>{if(!cur)return;const a=cur.p.at(-1),b=pos(e);cur.p.push(b);dx.strokeStyle=EL[cur.el].c;dx.lineWidth=7;dx.lineCap='round';dx.beginPath();dx.moveTo(...a);dx.lineTo(...b);dx.stroke()};
+dc.onpointerup=dc.onpointercancel=()=>cur=null;
+const wipe=()=>{strokes=[];dx.clearRect(0,0,200,400)};$('dclear').onclick=wipe;
+$('dsave').onclick=()=>{
+ let staff=0,rings=0,total=0;const ink={};
+ for(const {el,p} of strokes){let len=0;for(let i=1;i<p.length;i++)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  if(len<20)continue;ink[el]=(ink[el]||0)+len;total+=len;
+  const span=Math.hypot(p.at(-1)[0]-p[0][0],p.at(-1)[1]-p[0][1]);
+  staff=Math.max(staff,(span/len)**3*Math.min(1,span/300));
+  const cx=p.reduce((a,q)=>a+q[0],0)/p.length,cy=p.reduce((a,q)=>a+q[1],0)/p.length,rs=p.map(q=>Math.hypot(q[0]-cx,q[1]-cy)),r=rs.reduce((a,b)=>a+b)/rs.length;
+  const dev=Math.sqrt(rs.reduce((a,b)=>a+(b-r)**2,0)/rs.length)/r;
+  if(r>15&&span<r&&len>r*5&&dev<.3)rings+=1-dev}
+ if(!total){$('dres').textContent='何か描いてください';return}
+ const els=Object.keys(ink).filter(k=>ink[k]>total*.15).sort((a,b)=>ink[b]-ink[a]);if(!els.length)return;
+ const m=Math.round((1.5+staff*.6+Math.min(rings,3)*.2-(els.length-1)*.1)*100)/100;
+ S.custom={els,m,img:dc.toDataURL()};setCustom();S.rod=15;save();menu();
+ $('dres').textContent=`倍率×${m}(杖らしさ${Math.round(staff*100)}% / 魔法陣${Math.min(3,Math.round(rings))}個)`};
+const counts=()=>{$('bskill').textContent=`スキル(${S.eq.length}/3${S.ueq?'+★':''})`;$('bvow').textContent=`縛り(${Object.keys(VOWS).filter(k=>$(k).checked).length})`;$('bdraw').hidden=!S.clear};
+$('bskill').onclick=()=>$('mskill').hidden=false;$('bvow').onclick=()=>$('mvow').hidden=false;$('bdraw').onclick=()=>$('mdraw').hidden=false;
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>{b.closest('.modal').hidden=true;counts()});
+setCustom();setInterval(counts,500);
+menu();counts();
 function bossAct(){
  const B=g.boss,t=g.t;if(g.done||t<B.next)return;B.next=t+(g.x>.65?2.3:3.3);
  if(!B.angry&&g.x>.65){B.angry=1;g.cpu.power*=1.15;say(`${B.name}が激昂した`);return}
@@ -628,6 +688,7 @@ function wire(conn){
   if(d.sk==='freeze')g.b.frozen=t+4; if(d.sk==='curse')g.b.cursed=t+8; if(d.sk==='volley')g.hurt=t+8;
   if(d.sk==='breaker')g.guard=0;
   if(d.sk==='push'&&net.host&&!(t<g.wall))g.x=Math.max(.05,g.x-Math.min(.5,Math.max(0,+d.v||0)));
+  if(d.sk==='vtr')rewind();
   if(d.sk==='weak')g.hurt=t+3;
   if(d.sk==='stop')g.b.stopped=t+1.5;
   if(d.sk==='drain')g.b.drained=t+4/(1+.35*Math.max(0,(d.n||1)-1));
