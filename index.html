@@ -18,7 +18,7 @@ label{display:block;text-align:left;margin:10px 0}
 input[type=text]{width:100%}
 canvas{width:100%;max-height:68vh;object-fit:contain;background:#0d0a22;border-radius:8px;touch-action:manipulation}
 #tap{width:100%;font-size:1.6rem;padding:24px;user-select:none;touch-action:manipulation}
-#ad{margin-top:32px;min-height:100px;border:1px dashed #6d62b5;display:grid;place-items:center;opacity:.6}
+#ad{margin-top:64px;min-height:250px;display:flex;justify-content:center}
 [hidden]{display:none!important}
 select{font:inherit;background:#2a2357;color:inherit;padding:6px}
 #rods button,#skills button,#acts button{margin:3px}
@@ -66,7 +66,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 8</small>
+<h1>魔砲相克</h1><small>版 9</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -74,6 +74,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 <div id="meta"></div>
 <div id="menus"><button id="bstaff"></button><button id="bskill"></button><button id="bvow"></button><button id="bdraw" hidden>🖌<b>杖を描く</b><small>自分だけの杖</small></button><button id="bghost">👻<b>ゴースト対戦</b><small>過去の相手と再戦</small></button><button id="bsword" hidden>⚔<b>剣を描く</b><small>魔剣を作る</small></button></div>
 <div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
+<button id="gureset" hidden>500ptで待ち時間を飛ばす</button>
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
 
@@ -84,7 +85,9 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 <button id="start">対戦を始める</button>
 </section>
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
-<section id="result" hidden><h2 id="verdict"></h2><button id="again">もう一度</button><div id="ad">広告枠</div></section>
+<section id="result" hidden><h2 id="verdict"></h2><button id="again">もう一度</button><div id="ad"><!-- admax -->
+<script src="https://adm.shinobi.jp/s/01b4dad6a3b31acfa326b688b6eb9815"></script>
+<!-- admax --></div></section>
 </main><div id="gacha" hidden></div>
 <div id="mrod" class="modal" hidden><h2>杖の保管場所</h2><p>押すと装備。いらない杖は捨てられます</p><div id="rods"></div><button class="close">閉じる</button></div>
 <div id="mghost" class="modal" hidden><h2>過去の対戦相手</h2><div id="ghosts"></div><button class="close">閉じる</button></div>
@@ -154,13 +157,14 @@ loss:['血盟','負けたら30秒遊べない',.12],
 vNoSkill:['封技','スキルを一切使わない',.3],vOne:['一技','スキルは1試合に1回だけ',.12],vMute:['沈黙','詠唱をしない',.15],
 vPlain:['無相','属性の有利を捨てる',.1],vTired:['枷','連打の上乗せが半分になる',.15],
 vDeep:['崖っぷち','敵に大きく押された位置から開始',.6],vLate:['大詠唱','発射が6秒遅れる',.7],vNoUr:['凡庸','ウルトラレアを使わない',.08],
+vCalm:['瞑想','開始前に10秒待つ',.2],vAllIn:['全賭け','負けると300pt失う。勝つと獲得2倍',0],
 showVow:['縛り開示','自分の縛りを相手に明かす',.05],showPow:['威力開示','自分の威力を相手に明かす',.05],
 peekPow:['威力看破','自分と相手の威力が見える',-.05],peekVow:['縛り看破','相手の縛りが見える',-.05]};
 for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="${k}"> ${n}:${d}${b?`(威力${b>0?'+':''}${Math.round(b*100)}%)`:''}</label>`)}
 const adv=(a,b)=>EL[a].beats===b||(b==='ice'&&['fire','light','dark'].includes(a))?1.3:a==='ice'&&['water','wood'].includes(b)?1.15:1;
 const locked=()=>{try{return Math.max(0,Math.ceil((localStorage.getItem('banUntil')-Date.now())/1000))||0}catch(e){return 0}};
 setInterval(()=>{const s=locked();$('start').disabled=$('again').disabled=s>0;$('start').textContent=s?`縛り中(あと${s}秒)`:'対戦を始める';$('again').textContent=s?`あと${s}秒`:'もう一度'},250);
-function show(id){document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
+function show(id){if(id==='result'){$('ad').style.pointerEvents='none';setTimeout(()=>$('ad').style.pointerEvents='',2000)}document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
 
 let ac;
 function tone(f,d=.12,type='triangle',vol=.15,to=f){
@@ -244,13 +248,16 @@ function staff(el,t,kick){
 }
 function text(s,y,size,c='#fff'){ctx.save();ctx.font=`bold ${size}px serif`;ctx.textAlign='center';ctx.fillStyle=c;ctx.shadowColor='#000';ctx.shadowBlur=12;ctx.fillText(s,360,y,690);ctx.restore()}
 
-$('start').onclick=()=>{leave();startGame()};
+let calmed=false;
+$('start').onclick=()=>{leave();if(!$('vCalm').checked)return startGame();
+ const G=$('gacha');let n=10;G.hidden=false;
+ const tick=()=>{if(n){G.innerHTML=`<h2>瞑想中…</h2><h1>${n--}</h1>`;return setTimeout(tick,1000)}G.hidden=true;G.innerHTML='';calmed=true;startGame();calmed=false};tick()};
 function startGame(foeData,boss,ghost){
  if(locked()&&!boss)return;
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  const v={};for(const k in VOWS)v[k]=$(k).checked;
  const keys=Object.keys(EL),foe=ghost?ghost.el:boss?boss[1]:foeData?foeData.el:keys[rnd(keys.length)|0],chant=v.vMute?'':$('chant').value.trim(),ch=judgeChant(chant,mine);
- const me={el:mine,power:1+ch.bonus,delay:ch.delay+(v.slow?3:0)+(v.vLate?6:0),boost:0};
+ const me={el:mine,power:1+ch.bonus,delay:ch.delay+(v.slow?3:0)+(v.vLate?6:0)+(v.vCalm&&!calmed?10:0),boost:0};
  for(const k in VOWS)if(v[k])me.power+=VOWS[k][2];
  const cpu={el:foe,power:1.1+rnd(.9),delay:1+rnd(2),boost:0};
  me.power*=v.vPlain?1:adv(mine,foe);
@@ -528,13 +535,15 @@ function metaDraw(dt){
  if((g.sayT-=dt)>0)text(g.say,185,36,'#ff9ee8');
 }
 function metaEnd(win){
- const get=win?100+g.lv*30:20;S.pt+=get;S.total+=get;
+ S.streak=win?(S.streak||0)+1:0;
+ const chain=win?Math.min(S.streak-1,10)*20:0,get=(win?100+g.lv*30:20)*(win&&g.v.vAllIn?2:1)+chain;S.pt+=get;S.total+=get;
+ if(win)S.guAt=0;else if(g.v.vAllIn)S.pt=Math.max(0,S.pt-300);
  if(win&&!g.foe&&!g.boss){if(g.lv>=100)S.clear=1;if(g.lv>=150)S.clear2=1}
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<200)S.max++;
  let extra='';
  if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
   if(Math.random()<.15){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dup('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
- save();menu();$('verdict').textContent+=` +${get}pt`+extra;
+ save();menu();$('verdict').textContent+=` +${get}pt`+(S.streak>1?` (${S.streak}連勝 +${chain})`:'')+(!win&&g.v.vAllIn?' 全賭け -300pt':'')+extra;
  $('again').hidden=false;
  // Lv.20以上のCPUに勝つと15%でボス乱入
  if(win&&!g.foe&&!g.boss&&g.lv>=20&&Math.random()<.15){
@@ -546,8 +555,9 @@ function urMenu(){
  $('urs').innerHTML=S.ur.length?'<h2>ウルトラレア(1つ・使うと消滅)</h2>':'';
  for(const k of new Set(S.ur))btn(`★${UR[k][0]} ×${S.ur.filter(x=>x===k).length}<br><small>${UR[k][1]}</small>`,S.ueq===k,()=>{S.ueq=S.ueq===k?'':k;save();urMenu()},'urs');
 }
+$('gureset').onclick=()=>{if(S.pt<500||!guWait())return;S.pt-=500;S.guAt=0;save();menu()};
 const guWait=()=>Math.max(0,Math.ceil(((S.guAt||0)+60000-Date.now())/1000));
-setInterval(()=>{const w=guWait();$('gu').disabled=S.pt<10000||w>0;$('gu').querySelector('small').textContent=w?`あと${w}秒`:'10000pt'},300);
+setInterval(()=>{const w=guWait();$('gureset').hidden=!w;$('gureset').disabled=S.pt<500;$('gu').disabled=S.pt<10000||w>0;$('gu').querySelector('small').textContent=w?`あと${w}秒`:'10000pt'},300);
 $('gu').onclick=()=>{if(S.pt<10000||guWait())return;const keys=Object.keys(UR),k=keys[rnd(keys.length)|0];
  S.pt-=10000;S.guAt=Date.now();S.ur.push(k);S.ueq=k;save();menu();ultraShow(k)};
 function ultraShow(k){
