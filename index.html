@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>魔砲相克</title>
 <style>
 :root{color-scheme:dark}
@@ -34,14 +34,19 @@ select{font:inherit;background:#2a2357;color:inherit;padding:6px}
 #start:disabled{background:#2a2357}
 #cards{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;max-height:100%;padding:12px;overflow:auto}
 .card{width:min(320px,86vw);background:#140f30e6}.k2{border-color:#ffd04a;box-shadow:0 0 16px #ffb300}.k3{border-color:#ff5ad0;box-shadow:0 0 30px #ff5ad0,inset 0 0 20px #6cf}
-#battle{min-height:100vh;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#battle{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;overflow:hidden;background:#171233;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#battle #cv{flex:1;min-height:0;max-height:none}
+#battle #tap{padding:16px;flex:none;touch-action:none}
+#info{margin:4px 0;font-size:.85rem}
 #code{width:10em}
 #acts button{border-width:4px;transition:border-color .2s}
+html{touch-action:manipulation}
+html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1>
+<h1>魔砲相克</h1><small>版 2</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -107,7 +112,7 @@ for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforee
 const adv=(a,b)=>EL[a].beats===b||(b==='ice'&&['fire','light','dark'].includes(a))?1.3:a==='ice'&&['water','wood'].includes(b)?1.15:1;
 const locked=()=>{try{return Math.max(0,Math.ceil((localStorage.getItem('banUntil')-Date.now())/1000))||0}catch(e){return 0}};
 setInterval(()=>{const s=locked();$('start').disabled=$('again').disabled=s>0;$('start').textContent=s?`縛り中(あと${s}秒)`:'対戦を始める';$('again').textContent=s?`あと${s}秒`:'もう一度'},250);
-function show(id){scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
+function show(id){document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
 
 let ac;
 function tone(f,d=.12,type='triangle',vol=.15,to=f){
@@ -165,6 +170,22 @@ function beam(a,b,wa,wb,el,t){
   else {ctx.arc(x,y-(el==='fire'?rnd(r*3):0),el==='fire'?rnd(r*2):r,0,7);el==='fire'?ctx.fill():ctx.stroke()}}
  ctx.restore();
 }
+function aura(a,b,wa,wb,el,t,p){
+ if(p<1.8)return;
+ const c=EL[el].c,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,
+  at=(u,s)=>[a[0]+dx*u+nx*s,a[1]+dy*u+ny*s],w=u=>wa+(wb-wa)*u;
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.shadowColor=c;ctx.shadowBlur=20;
+ // 1段階目:らせん
+ for(const ph of [0,3.14]){ctx.strokeStyle=c;ctx.lineWidth=4;ctx.beginPath();
+  for(let u=0;u<=1;u+=.03)ctx.lineTo(...at(u,Math.sin(u*18-t*14+ph)*w(u)*2));ctx.stroke()}
+ // 2段階目:光の輪
+ if(p>=2.8)for(let i=0;i<5;i++){const u=(t*1.2+i/5)%1;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+  ctx.ellipse(...at(u,0),w(u)*2.6,w(u),Math.atan2(ny,nx),0,7);ctx.stroke()}
+ // 3段階目:虹色の稲妻
+ if(p>=3.8)for(let i=0;i<4;i++){ctx.strokeStyle=ctx.shadowColor=`hsl(${(t*300+i*90)%360} 100% 70%)`;ctx.lineWidth=3;ctx.beginPath();
+  for(let u=0;u<=1;u+=.1)ctx.lineTo(...at(u,(rnd(2)-1)*w(u)*4));ctx.stroke()}
+ ctx.restore();
+}
 function staff(el,t,kick){
  ctx.save();ctx.translate(kick,kick);ctx.lineCap='round';
  const R=RODS[S.rod];ctx.shadowColor=R[2];ctx.shadowBlur=S.rod*5;ctx.strokeStyle=R[2];ctx.lineWidth=30;ctx.beginPath();ctx.moveTo(610,800);ctx.lineTo(450,610);ctx.stroke();
@@ -194,6 +215,11 @@ function startGame(foeData){
 function tap(){
  if(!g||g.done||g.t<g.me.delay)return;
  if(g.t<g.mute){g.msg='呪言で封じられた';g.msgT=.5;return}
+ const now=performance.now(),gap=now-(g.tapAt||0);
+ if(gap<60)return; // 1秒に約16回まで
+ g.tapAt=now;g.iv=gap<500?[...(g.iv||[]),gap].slice(-15):[];
+ if(g.iv.length===15){const avg=g.iv.reduce((a,b)=>a+b)/15;
+  if(Math.sqrt(g.iv.reduce((a,b)=>a+(b-avg)**2,0)/15)<4){g.msg='自動連打は無効';g.msgT=.5;return}} // 間隔が正確すぎる
  if(g.v.rhythm){
   const n=Math.round(g.t/BEAT),ok=Math.abs(g.t-n*BEAT)<.13&&!g.hit[n];g.hit[n]=1;
   g.combo=ok?g.combo+1:0;g.msg=ok?'見事':'乱れた';
@@ -204,9 +230,12 @@ function tap(){
  const f=220*2**(Math.min(g.combo,36)/18);tone(f,.1,'square',.1,f*2);tone(90,.15,'sine',.3,40);
  spark(440,598,EL[g.me.el].c,14,350);
 }
-addEventListener('pointerdown',e=>{if(!$('battle').hidden&&!e.target.closest('button:not(#tap)'))tap()});
+addEventListener('pointerdown',e=>{if(e.isTrusted&&!$('battle').hidden&&!e.target.closest('button:not(#tap)'))tap()});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!$('battle').hidden){e.preventDefault();if(!e.repeat)tap()}});
 $('again').onclick=()=>show('setup');
+document.addEventListener('touchmove',e=>{if(!$('battle').hidden)e.preventDefault()},{passive:false});
+document.addEventListener('touchend',e=>{if($('battle').hidden)return;e.preventDefault();e.target.closest('#acts button:not(:disabled)')?.click()},{passive:false});
+for(const n of ['gesturestart','dblclick','contextmenu'])document.addEventListener(n,e=>{if(n==='gesturestart'||!$('battle').hidden)e.preventDefault()},{passive:false});
 
 function loop(now){
  const dt=Math.min((now-g.last)/1000,.05);g.last=now;g.t+=dt;
@@ -230,8 +259,8 @@ function loop(now){
  circle(360,235,95,cpu.el,-t*(q?1:4));
  circle(440,598,p?120:80,me.el,t*(p?1.5:4),.45);
  const u=p&&q?g.x:p?Math.max(.05,g.x):Math.min(.95,g.x),C=at(u);
- if(q)beam(B,C,w(1)*q*.7,w(u)*q*.7,cpu.el,t);
- if(p)beam(A,C,w(0)*p*.7,w(u)*p*.7,me.el,t);
+ if(q){beam(B,C,w(1)*q*.7,w(u)*q*.7,cpu.el,t);aura(B,C,w(1)*q*.7,w(u)*q*.7,cpu.el,t,q)}
+ if(p){beam(A,C,w(0)*p*.7,w(u)*p*.7,me.el,t);aura(A,C,w(0)*p*.7,w(u)*p*.7,me.el,t,p);if(p>=3.8)g.shake=Math.max(g.shake,4)}
  if(p&&q){const r=w(u)*1.6+rnd(14);ctx.fillStyle='#fff';ctx.shadowColor=EL[me.el].c;ctx.shadowBlur=60;ctx.beginPath();ctx.arc(...C,r,0,7);ctx.fill();ctx.shadowBlur=0;
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
@@ -348,7 +377,7 @@ function say(t){g.say=t;g.sayT=1.5}
 function use(k){
  if(net&&!g.done&&g.t>=g.me.delay&&g.t>=g.cd[k].at&&['bomb','notap','noskill','shock','stop','drain'].includes(k))send({sk:k});
  const c=g.cd[k],t=g.t;if(g.done||t<g.me.delay||t<c.at)return;
- c.at=k==='rechant'?1e9:t+12;say(SK[k][0]);tone(600,.3,'square',.12,150);
+ c.len=k==='notap'||k==='noskill'?30:12;c.at=k==='rechant'?1e9:t+c.len;say(SK[k][0]);tone(600,.3,'square',.12,150);
  if(k==='shock'&&(!net||net.host)){g.x=Math.min(.9,g.x+.1);g.shake=30}
  if(k==='mirror')g.b.mirror=t+8; if(k==='cleanse')g.mute=g.hurt=0;
  if(k==='stop')g.b.stop=t+1.5; if(k==='clone')g.b.clone=t+4; if(k==='frenzy')g.b.frenzy=t+5;
@@ -363,7 +392,7 @@ function metaStep(p,q){
  const t=g.t;
  if(g.again&&t>=g.again){g.me.power+=g.extra;g.again=0;g.shake=25;tone(150,.6,'sawtooth',.25,1200)}
  if(!net&&t>g.next&&!g.shot&&g.lv>=2&&t>g.cpu.delay){g.next=t+Math.max(5,13-g.lv*.7);
-  if(g.lv>=4&&rnd(1)<.4){g.mute=t+2+Math.min(g.lv,10)*.2;say('敵の呪言「押すな」');g.me.boost=0}
+  if(g.lv>=4&&rnd(1)<.4&&t>(g.muteNext||0)){g.muteNext=t+30;g.mute=t+2+Math.min(g.lv,10)*.2;say('敵の呪言「押すな」');g.me.boost=0}
   else{g.shot={u:0,me:false};say('敵が爆裂瓶を投げた')}}
  for(const k in g.cd)g.cd[k].b.disabled=t<g.cd[k].at||t<g.me.delay;
  if(p){if(t<g.hurt)p*=.6;if(t<g.surge)p+=.8;if(t<g.drain)p+=.25}
@@ -374,7 +403,7 @@ function metaStep(p,q){
  if(net){if(on('stopped'))p=0;else if(p&&on('drained'))p-=.25}else if(on('stop'))q=0;
  if(q&&g.cpuBurn)q+=Math.max(-.2,.3-t*.03);
  g.pp=p;g.qq=q;
- for(const k in g.cd){const c=g.cd[k],used=c.at>1e8,r=Math.max(0,Math.min(1,1-(c.at-t)/12)),ok=r===1&&t>=g.me.delay,st=c.b.style;
+ for(const k in g.cd){const c=g.cd[k],used=c.at>1e8,r=Math.max(0,Math.min(1,1-(c.at-t)/(c.len||12))),ok=r===1&&t>=g.me.delay,st=c.b.style;
   st.borderColor=used?'#444':ok?'#ffe36e':`hsl(${230+r*90} ${40+r*40}% ${22+r*35}%)`;st.boxShadow=ok?'0 0 12px #ffc400':'none'}
  return [p,q];
 }
