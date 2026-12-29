@@ -53,14 +53,15 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 4</small>
+<h1>魔砲相克</h1><small>版 5</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
 <div id="els"></div>
 <div id="meta"></div><h2>杖</h2><div id="rods"></div>
 <h2>スキル(3つまで装備)</h2><div id="skills"></div>
-<div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button></div>
+<div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
+<div id="urs"></div>
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
 <h2>縛りを結ぶ</h2>
@@ -96,13 +97,13 @@ for(const k in EL){
 
 // 詠唱の判定。AI判定にする時は、この関数をサーバー呼び出しに差し替える
 const LEX={
-water:'激流 濁流 奔流 潮流 津波 大海 蒼海 深海 渦潮 時雨 豪雨 水龍 タイダル アクア 水 海 雨 波 蒼 渦 潮 流 雫 泉 滝',
-fire:'紅蓮 業火 劫火 爆炎 灼熱 烈火 火炎 煉獄 不死鳥 太陽 イグニス インフェルノ フレア 火 炎 焔 灼 燃 紅 爆 熱 焦 灰',
-wood:'大樹 世界樹 深緑 森羅 若葉 花吹雪 茨 蔦 翠嵐 ガイア フォレスト 木 森 樹 根 葉 花 緑 芽 翠 種',
-ice:'氷河 吹雪 絶対零度 凍土 氷結 霜柱 白銀 結晶 永久凍土 ブリザード フロスト 氷 凍 雪 霜 冷 寒 凛 零',
-light:'聖光 閃光 天光 曙光 陽光 後光 天使 神聖 黎明 ホーリー ルクス 光 聖 輝 天 陽 煌 照 閃 神 暁',
-dark:'深淵 漆黒 暗黒 常闇 冥府 奈落 宵闇 終焉 呪詛 虚無 アビス シャドウ 闇 黒 影 夜 冥 淵 呪 虚 死'};
-const CAST='穿て 轟け 奔れ 貫け 砕け 喰らえ 爆ぜろ 舞え 吠えろ 目覚めよ 顕現 解放 集え 尽くせ 渦巻く 我が 汝 契約 全て 永遠 天地 万象 裁き 滅び 刃 槍 嵐'.split(' ');
+water:'ウォーター スプラッシュ ハイドロ オーシャン ウェーブ 激流 濁流 奔流 潮流 津波 大海 蒼海 深海 渦潮 時雨 豪雨 水龍 タイダル アクア 水 海 雨 波 蒼 渦 潮 流 雫 泉 滝',
+fire:'ファイヤ ファイア バーン ブレイズ ヒート エクスプロージョン 紅蓮 業火 劫火 爆炎 灼熱 烈火 火炎 煉獄 不死鳥 太陽 イグニス インフェルノ フレア 火 炎 焔 灼 燃 紅 爆 熱 焦 灰',
+wood:'フォレスト リーフ ウッド ローズ ソーン 大樹 世界樹 深緑 森羅 若葉 花吹雪 茨 蔦 翠嵐 ガイア フォレスト 木 森 樹 根 葉 花 緑 芽 翠 種',
+ice:'ブリザード アイシクル アイス コールド ゼロ 氷河 吹雪 絶対零度 凍土 氷結 霜柱 白銀 結晶 永久凍土 ブリザード フロスト 氷 凍 雪 霜 冷 寒 凛 零',
+light:'ホーリー シャイン フラッシュ ライト セイント 聖光 閃光 天光 曙光 陽光 後光 天使 神聖 黎明 ホーリー ルクス 光 聖 輝 天 陽 煌 照 閃 神 暁',
+dark:'ダーク ナイトメア ブラック カオス アビス 深淵 漆黒 暗黒 常闇 冥府 奈落 宵闇 終焉 呪詛 虚無 アビス シャドウ 闇 黒 影 夜 冥 淵 呪 虚 死'};
+const CAST='穿て 轟け 奔れ 貫け 砕け 喰らえ 爆ぜろ 舞え 吠えろ 目覚めよ 顕現 解放 集え 尽くせ 渦巻く 我が 汝 契約 全て 永遠 天地 万象 裁き 滅び 刃 槍 嵐 バースト ブレイク キャノン ストーム マジック フォース アルティメット'.split(' ');
 function judgeChant(text,el){
   const t=text.replace(/[\s、。,.!！?？・…]/g,'');
   if(!t) return {bonus:0,delay:0,words:0,dup:0,stable:false};
@@ -132,7 +133,9 @@ back:['背水','押し込まれた位置から始まる',.35],
 short:['刹那','15秒以内に勝てなければ敗北',.4],
 blind:['盲目','闘技場が闇に包まれる',.15],
 burn:['燃尽','最初は+60%、徐々に弱まる',0],
-loss:['血盟','負けたら90秒遊べない',.3],
+loss:['血盟','負けたら30秒遊べない',.12],
+vNoSkill:['封技','スキルを一切使わない',.3],vOne:['一技','スキルは1試合に1回だけ',.12],vMute:['沈黙','詠唱をしない',.15],
+vPlain:['無相','属性の有利を捨てる',.1],vTired:['枷','連打の上乗せが半分になる',.15],
 showVow:['縛り開示','自分の縛りを相手に明かす',.05],showPow:['威力開示','自分の威力を相手に明かす',.05],
 peekPow:['威力看破','自分と相手の威力が見える',-.05],peekVow:['縛り看破','相手の縛りが見える',-.05]};
 for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="${k}"> ${n}:${d}${b?`(威力${b>0?'+':''}${Math.round(b*100)}%)`:''}</label>`)}
@@ -227,11 +230,11 @@ function startGame(foeData,boss){
  if(locked()&&!boss)return;
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
  const v={};for(const k in VOWS)v[k]=$(k).checked;
- const keys=Object.keys(EL),foe=boss?boss[1]:foeData?foeData.el:keys[rnd(keys.length)|0],chant=$('chant').value.trim(),ch=judgeChant(chant,mine);
+ const keys=Object.keys(EL),foe=boss?boss[1]:foeData?foeData.el:keys[rnd(keys.length)|0],chant=v.vMute?'':$('chant').value.trim(),ch=judgeChant(chant,mine);
  const me={el:mine,power:1+ch.bonus,delay:ch.delay+(v.slow?3:0),boost:0};
  for(const k in VOWS)if(v[k])me.power+=VOWS[k][2];
  const cpu={el:foe,power:1.1+rnd(.9),delay:1+rnd(2),boost:0};
- me.power*=adv(mine,foe);
+ me.power*=v.vPlain?1:adv(mine,foe);
  
  g={me,cpu,v,chant,x:v.back?.3:.5,t:0,last:performance.now(),fx:[],combo:0,msg:'',msgT:0,shake:0,hit:{},beat:0};
  $('info').textContent=`あなた:${EL[mine].n} 威力${me.power.toFixed(2)} / CPU:${EL[foe].n} 威力${cpu.power.toFixed(2)}`;
@@ -243,7 +246,7 @@ function startGame(foeData,boss){
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
- if(!g||g.done||g.t<g.me.delay)return;
+ if(!g||g.done||g.t<g.me.delay||g.hold||g.t<g.rain)return;
  if(g.t<g.mute){g.msg='呪言で封じられた';g.msgT=.5;return}
  const now=performance.now(),gap=now-(g.tapAt||0);
  if(gap<60)return; // 1秒に約16回まで
@@ -255,7 +258,7 @@ function tap(){
   g.combo=ok?g.combo+1:0;g.msg=ok?'見事':'乱れた';
   g.me.boost=Math.max(-.5,Math.min(.9,g.me.boost+(ok?.18:-.25)));
   if(!ok){tone(110,.2,'sawtooth');g.msgT=.5;return}
- }else{g.combo++;g.msg='';g.me.boost=Math.min(.7,g.me.boost+.09)}
+ }else{g.combo++;g.msg='';g.me.boost=Math.min(g.v.vTired?.35:.7,g.me.boost+.09)}
  g.msgT=.5;g.shake=6+Math.min(g.combo,30)/3;
  const f=220*2**(Math.min(g.combo,36)/18);tone(f,.1,'square',.1,f*2);tone(90,.15,'sine',.3,40);
  spark(440,598,EL[g.me.el].c,14,350);
@@ -278,8 +281,8 @@ function loop(now){
  const p=p0?Math.max(.2,me.power+me.boost+(v.burn?.6-t*.06:0)):0,q=q0?cpu.power+cpu.boost:0;
  if(p0&&!g.fired){g.fired=t;tone(100,.7,'sawtooth',.2,900);g.shake=20}
  const [pp,qq]=metaStep(p,q),move=(pp-qq)*.05*dt/Math.max(1,(pp+qq)/7);
- if(!net||net.host){let m=t<g.guard?Math.max(0,move):move;if(t<g.bguard)m=Math.min(0,m);if(net&&g.foeGuard)m=Math.min(0,m);g.x=Math.max(0,Math.min(1,g.x+m))}
- if(net&&now-(g.sent||0)>80){g.sent=now;send({p:pp,x:g.x,guard:t<g.guard})}
+ if(!net||net.host){let m=t<g.guard||t<g.wall?Math.max(0,move):move;if(t<g.bguard)m=Math.min(0,m);if(net&&g.foeGuard)m=Math.min(0,m);g.x=Math.max(0,Math.min(1,g.x+m))}
+ if(net&&now-(g.sent||0)>80){g.sent=now;send({p:pp,x:g.x,guard:t<g.guard||t<g.wall})}
 
  ctx.save();ctx.translate(rnd(g.shake)-g.shake/2,rnd(g.shake)-g.shake/2);g.shake*=.88;
  ctx.drawImage(bg,0,0);
@@ -296,7 +299,7 @@ function loop(now){
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
  for(const f of g.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;ctx.fillStyle=f.c;ctx.fillRect(f.x,f.y,5,5)}
- staff(me.el,t,p?rnd(4):0);metaDraw(dt);
+ staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);
  if(g.chant){
   if(!p0)text([...g.chant].slice(0,Math.ceil(t/Math.max(me.delay-.5,.5)*[...g.chant].length)).join(''),140,38,EL[me.el].c);
   else if(t-g.fired<1.8)text(g.chant,420,52,EL[me.el].c)}
@@ -311,7 +314,7 @@ function loop(now){
  else{if(g.x>.04&&g.x<.96&&t<limit)return requestAnimationFrame(loop);
   win=t>=limit&&v.short?false:t>=limit&&theirs?true:g.x>.5;if(net)send({end:!win})}
  g.done=true;
- const sec=v.loss&&!win?90:v.ban?30:0;
+ const sec=v.loss&&!win?30:v.ban?30:0;
  if(sec)try{localStorage.setItem('banUntil',Date.now()+sec*1000)}catch(e){}
  (win?[523,659,784]:[300,220,150]).forEach((f,i)=>setTimeout(()=>tone(f,.4),i*150));
  $('verdict').textContent=win?'勝利':'敗北';metaEnd(win);show('result');
@@ -331,7 +334,7 @@ const BOSSES=[
 ['闇の死神ノクス','dark','常夜の帳:veil 魂狩り:drain 死の宣告:weaken 冥府の囁き:mute 呪骸:bomb 大鎌一閃:push 奈落落とし:meteor 死神解放:rage'],
 ['自然の守護者アストラル','wood','大樹の根:seal 生命の循環:heal 茨の檻:mute 花嵐:veil 樹海の壁:shield 星樹の息吹:nova 隕樹:meteor 原初の胎動:rage']];
 const SK={bomb:['爆裂瓶','投げて敵を4秒弱らせる'],rechant:['再詠唱','詠唱を区切り、好きな時に後半を唱えて増幅'],
-notap:['呪言「押すな」','敵の連打を5秒封じる'],noskill:['呪言「使うな」','敵のスキルを10秒封じる'],
+notap:['呪言「押すな」','敵の連打を3.5秒封じる'],noskill:['呪言「使うな」','敵のスキルを7秒封じる'],
 guard:['結界','4秒間押し込まれない'],drain:['吸魔','4秒間、敵の力を奪う'],surge:['限界突破','4秒間、威力が大幅アップ'],
 shock:['衝撃波','ぶつかり合いを一気に押し返す'],mirror:['反射鏡','8秒以内の投擲を跳ね返す'],cleanse:['浄化','封印と弱体化を解く'],
 stop:['時止め','敵のビームを1.5秒止める'],clone:['分身','4秒間、威力1.5倍'],gamble:['大博打','半々で超強化か弱体化'],
@@ -339,12 +342,14 @@ frenzy:['狂喜乱打','5秒間、連打の効果が2倍'],comeback:['逆境','�
 overdrive:['超過駆動','5秒間1.8倍、その後3秒弱体化'],awaken:['覚醒','6秒間、威力1.35倍'],fever:['無双連舞','6秒間、連打の勢いが最大のまま'],
 meteor:['流星群','ぶつかり合いを大きく押し返す'],pierce:['貫通撃','結界を砕いて押し込む'],freeze:['氷縛','4秒間、敵の威力を4割減'],
 curse:['衰弱の呪い','8秒間、敵の威力を25%減'],volley:['爆裂乱舞','8秒間、敵を大きく弱らせる'],breaker:['術式破壊','敵の強化・結界・投擲を打ち消す'],
-ward:['聖域','6秒間、妨害を無効化'],haste:['時の加速','他のスキルの待ち時間を6秒短縮'],revive:['不屈','10秒以内に追い詰められたら押し戻す']};
+ward:['聖域','6秒間、妨害を無効化'],haste:['時の加速','他のスキルの待ち時間を6秒短縮'],revive:['不屈','10秒以内に追い詰められたら押し戻す'],
+balance:['仕切り直し','押し合いを中央に戻す(劣勢の時だけ)'],thunder:['雷槌','少し押し返し、威力を2秒上げる'],echo:['残響','詠唱の威力がもう一度乗る(6秒)']};
+const UR={wall:['無限の壁','8秒間、敵のビームが届かない'],zan:['ザンルアティ','長押しで溜めて、離すと一気に放出'],rain:['アブソリュートレイン','8秒間、画面を弾いて斬撃を飛ばす']};
 const POW=['surge','clone','frenzy','gamble','comeback','drain','overdrive','awaken','fever'];
 const lim=k=>1+(S.lb[k]||0)*.001; // 限界突破 0.1%ずつ、最大+10%
 const limText=k=>S.lb[k]?` <b style="color:#ffd45a">+${(S.lb[k]/10).toFixed(1)}%</b>`:'';
 function dup(k){if((S.lb[k]||0)<100){S.lb[k]=(S.lb[k]||0)+1;return `限界突破+${(S.lb[k]/10).toFixed(1)}%`}S.pt+=20;return '20pt'}
-let S={pt:0,total:0,rod:0,own:[],gr:[],eq:[],max:1,lb:{}};
+let S={pt:0,total:0,rod:0,own:[],gr:[],eq:[],max:1,lb:{},ur:[],ueq:'',ucd:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mk')))}catch(e){}
 const save=()=>{try{localStorage.setItem('mk',JSON.stringify(S))}catch(e){}};
 const has=i=>S.total>=RODS[i][3]||S.gr.includes(i);
@@ -359,6 +364,7 @@ function menu(){
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
  $('g1').disabled=S.pt<100;$('g10').disabled=S.pt<900;
+ $('gu').disabled=S.pt<10000||S.ur.length>=3;urMenu();
 }
 function pull(n){
  const cost=n>1?900:100;if(S.pt<cost)return;S.pt-=cost;
@@ -410,7 +416,7 @@ const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,l-20)*.1;
 function metaStart(foe){
  const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
  g.me.power*=RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
- if(S.eq.includes('rechant')&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
+ if(S.eq.includes('rechant')&&!g.v.vNoSkill&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
  if(cv2==='slow'){g.cpu.delay+=3;g.cpu.power+=.25}
  g.cpuBurn=cv2==='burn';
@@ -421,14 +427,19 @@ function metaStart(foe){
  if(foe){shown[0]=`対人戦 あなた ${EL[g.me.el].n} / 相手 ${EL[foe.el].n}`;const i=shown.findIndex(x=>x.startsWith('相手の縛り'));if(i>0)shown.splice(i,1);if(v.peekVow||foe.vows.includes('showVow'))shown.push('相手の縛り:'+(foe.vows.map(k=>VOWS[k]?.[0]).join('、')||'なし'));
   if(net.host)g.x=.5-(v.back?.2:0)+(foe.vows.includes('back')?.2:0)}
  $('info').textContent=shown.join(' | ');
- $('acts').innerHTML='';S.eq.forEach(k=>g.cd[k]={b:btn(SK[k][0],false,()=>use(k),'acts'),at:0});
+ $('acts').innerHTML='';Object.assign(g,{used:0,wall:0,rain:0,zan:0,zp:0,hold:null,swipe:null,cuts:[],n:0});
+ if(!g.v.vNoSkill){S.eq.forEach(k=>g.cd[k]={b:btn(SK[k][0],false,()=>use(k),'acts'),at:0});
+  const u=S.ueq;if(u&&S.ur.includes(u)&&left(u)<=0){const b=btn('★'+UR[u][0],false,()=>useUR(u,b),'acts');b.style.borderColor='#ff5ad0'}}
 }
 function say(t){g.say=t;g.sayT=1.5}
 function use(k){
  if(net&&!g.done&&g.t>=g.me.delay&&g.t>=g.cd[k].at&&['bomb','notap','noskill','shock','stop','drain','meteor','pierce','freeze','curse','volley','breaker'].includes(k))send({sk:k,n:S.eq.filter(x=>POW.includes(x)).length});
- const c=g.cd[k],t=g.t;if(g.done||t<g.me.delay||t<c.at)return;
+ const c=g.cd[k],t=g.t;if(g.done||t<g.me.delay||t<c.at||g.v.vOne&&g.used)return;g.used=1;
+ if(k==='balance'&&g.x<.5){if(!net||net.host)g.x=.5;else send({sk:'push',v:.5-g.x})}
+ if(k==='thunder'){shove(.06);g.b.thunder=t+2}
+ if(k==='echo')g.b.echo=t+6;
  const L=lim(k),n=POW.includes(k)?S.eq.filter(x=>POW.includes(x)).length:1,d=L/(1+.35*(n-1));
- c.len=(k==='notap'||k==='noskill'?30:12*(1+.35*(n-1)))/L;c.at=k==='rechant'?1e9:t+c.len;say(SK[k][0]);tone(600,.3,'square',.12,150);
+ c.len=(k==='notap'||k==='noskill'?30:k==='bomb'?22:12*(1+.35*(n-1)))/L;c.at=k==='rechant'?1e9:t+c.len;say(SK[k][0]);tone(600,.3,'square',.12,150);
  if(k==='shock'&&(!net||net.host)){g.x=Math.min(.9,g.x+.1);g.shake=30}
  if(k==='cleanse')g.veil=g.bweak=0;
  if(k==='mirror')g.b.mirror=t+8; if(k==='cleanse')g.mute=g.hurt=0;
@@ -443,15 +454,15 @@ function use(k){
  if(k==='breaker'){g.bguard=g.bnova=g.brage=g.foeGuard=0;if(g.shot&&!g.shot.me)g.shot=null}
  if(k==='ward')g.b.ward=t+6*L; if(k==='revive')g.b.revive=t+10*L;
  if(k==='haste')for(const j in g.cd)if(j!==k&&g.cd[j].at<1e8)g.cd[j].at-=6*L;
- if(k==='notap')g.seal=t+5; if(k==='noskill')g.next=Math.max(g.next,t+10);
+ if(k==='notap')g.seal=t+3.5; if(k==='noskill')g.next=Math.max(g.next,t+7);
  if(k==='guard')g.guard=t+4; if(k==='drain')g.drain=t+4*d; if(k==='surge')g.surge=t+4*d;
  if(k==='rechant'){const r=g.rest||'今ひとたび、力よ集え';g.again=t+1.5;g.extra=.4+judgeChant(r,g.me.el).bonus/2;say(r)}
 }
 function metaStep(p,q){
  const t=g.t;
  if(g.again&&t>=g.again){g.me.power+=g.extra;g.again=0;g.shake=25;tone(150,.6,'sawtooth',.25,1200)}
- if(!net&&!g.boss&&t>g.next&&!g.shot&&g.lv>=2&&t>g.cpu.delay){g.next=t+(g.lv<=20?Math.max(5,13-g.lv*.7):Math.max(3,5-(g.lv-20)*.025));
-  if(g.lv>=4&&rnd(1)<.4&&t>(g.muteNext||0)){g.muteNext=t+30;g.mute=t+2+Math.min(g.lv,10)*.2;say('敵の呪言「押すな」');g.me.boost=0}
+ if(!net&&!g.boss&&t>g.next&&!g.shot&&g.lv>=2&&t>g.cpu.delay){g.next=t+4+(g.lv<=20?Math.max(5,13-g.lv*.7):Math.max(3,5-(g.lv-20)*.025));
+  if(g.lv>=4&&rnd(1)<.4&&t>(g.muteNext||0)){g.muteNext=t+30;g.mute=t+1.5+Math.min(g.lv,10)*.12;say('敵の呪言「押すな」');g.me.boost=0}
   else{g.shot={u:0,me:false};say('敵が爆裂瓶を投げた')}}
  if(g.boss)bossAct();
  for(const k in g.cd)g.cd[k].b.disabled=t<g.cd[k].at||t<g.me.delay;
@@ -463,6 +474,7 @@ function metaStep(p,q){
  if(net){if(on('stopped'))p=0;else if(p&&on('drained'))p-=.25}else if(on('stop'))q=0;
  if(on('ward')){g.mute=g.hurt=g.bweak=g.bdrain=g.bstop=g.veil=0;b.stopped=b.drained=b.frozen=b.cursed=0}
  if(on('fever'))g.me.boost=.9;
+ if(p){if(on('thunder'))p+=.6;if(on('echo'))p+=judgeChant(g.chant,g.me.el).bonus;if(t<g.rain)p*=1.3;if(t<g.zan)p+=g.zp}
  if(p){if(on('od'))p*=1.8;else if(t<b.od+3)p*=.6;if(on('awaken'))p*=1.35;if(on('frozen'))p*=.6;if(on('cursed'))p*=.75}
  if(q&&!net){if(on('freeze'))q*=.6;if(on('curse'))q*=.75;if(t<g.brage)q*=1.25}
  if(on('revive')&&g.x<.15){b.revive=0;say('不屈!');if(!net||net.host)g.x=.45;else send({sk:'revive'})}
@@ -498,6 +510,50 @@ function metaEnd(win){
   $('verdict').textContent+=` ⚠ ${boss[0]} が現れた…`;tone(70,2.5,'sawtooth',.25,35);
   setTimeout(()=>startGame(null,boss),3000)}
 }
+const left=k=>Math.max(0,Math.ceil(((S.ucd[k]||0)-Date.now())/1000));
+function urMenu(){
+ $('urs').innerHTML=S.ur.length?'<h2>ウルトラレア(1つ装備)</h2>':'';
+ for(const k of S.ur){const s=left(k);
+  btn(`★${UR[k][0]}<br><small>${UR[k][1]}${s?`(あと${s}秒)`:''}</small>`,S.ueq===k,()=>{S.ueq=S.ueq===k?'':k;save();urMenu()},'urs');
+  if(s){const b=btn('1000ptで回復',false,()=>{if(S.pt<1000)return;S.pt-=1000;S.ucd[k]=0;save();menu()},'urs');b.disabled=S.pt<1000}}
+}
+setInterval(()=>{if(!$('setup').hidden&&S.ur.some(k=>(S.ucd[k]||0)>Date.now()-1500))urMenu()},1000);
+$('gu').onclick=()=>{const pool=Object.keys(UR).filter(k=>!S.ur.includes(k));if(S.pt<10000||!pool.length)return;
+ S.pt-=10000;const k=pool[rnd(pool.length)|0];S.ur.push(k);S.ueq=k;save();
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r8">UR ${UR[k][0]}</b>`])};
+function shove(v){if(!net||net.host)g.x=Math.min(.95,g.x+v);else send({sk:'push',v})}
+function useUR(k,b){
+ const t=g.t;if(g.done||b.disabled||t<g.me.delay||g.v.vOne&&g.used)return;
+ g.used=1;b.disabled=true;S.ucd[k]=Date.now()+300000;save();say(UR[k][0]+'!');g.shake=30;tone(80,1,'sawtooth',.3,900);
+ if(k==='wall')g.wall=t+8;
+ if(k==='zan'){g.hold={start:0};g.msg='長押しで溜めろ';g.msgT=2}
+ if(k==='rain'){g.rain=t+8;g.n=0;g.msg='画面を弾け';g.msgT=2}
+}
+function release(){
+ const h=g.hold;if(!h||!h.start)return;const r=Math.min(1,(g.t-h.start)/4);
+ if(r<.12){h.start=0;return}
+ g.hold=null;g.zan=g.t+3;g.zp=1+3*r;shove(.1+.3*r);g.shake=60;say('放出!');tone(60,1.2,'sawtooth',.4,1500);
+}
+addEventListener('pointerdown',e=>{if($('battle').hidden||!g||g.done||e.target.closest('button:not(#tap)'))return;
+ if(g.hold)g.hold.start=g.t;g.swipe=[e.clientX,e.clientY]});
+addEventListener('pointerup',e=>{if($('battle').hidden||!g||g.done)return;release();
+ const a=g.swipe;g.swipe=null;if(!a||g.t>=g.rain||g.n>=10)return;
+ const dx=e.clientX-a[0],dy=e.clientY-a[1];if(Math.hypot(dx,dy)<50)return;
+ g.n++;g.cuts.push({a:Math.atan2(dy,dx),l:.35});shove(.03);g.shake=18;tone(1400,.15,'sawtooth',.15,200);
+ if(rnd(1)<.15){say('直撃!');g.weak=g.t+3;spark(360,235,'#fff',50,500);if(net)send({sk:'weak'})}});
+addEventListener('pointercancel',()=>{if(g){release();g.swipe=null}});
+function ultraDraw(t,dt){
+ ctx.save();ctx.shadowBlur=30;
+ if(t<g.wall){ctx.strokeStyle=ctx.shadowColor='#8ff';ctx.fillStyle='#6ef3';ctx.lineWidth=5;
+  for(let i=-3;i<=3;i++)for(let j=0;j<2;j++){const x=400+i*84+j*42,y=500+j*72;ctx.beginPath();for(let k=0;k<6;k++)ctx.lineTo(x+48*Math.sin(k*1.047),y+48*Math.cos(k*1.047));ctx.closePath();ctx.fill();ctx.stroke()}}
+ if(g.hold?.start){const r=Math.min(1,(t-g.hold.start)/4);circle(440,598,60+r*150,g.me.el,t*8);
+  ctx.fillStyle=ctx.shadowColor='#fff';ctx.beginPath();ctx.arc(440,598,15+r*60+rnd(8),0,7);ctx.fill();text(`充填 ${Math.round(r*100)}%`,560,40,'#ffe36e')}
+ if(t<g.zan){ctx.globalCompositeOperation='lighter';beam([440,598],[360,235],150*(g.zan-t)/3+30,90,g.me.el,t*3)}
+ g.cuts=g.cuts.filter(c=>(c.l-=dt)>0);
+ for(const c of g.cuts){ctx.save();ctx.translate(360,235);ctx.rotate(c.a);ctx.globalAlpha=Math.min(1,c.l*4);ctx.fillStyle='#fff';ctx.shadowColor=EL[g.me.el].c;
+  ctx.beginPath();ctx.moveTo(-320,0);ctx.quadraticCurveTo(0,-45,320,0);ctx.quadraticCurveTo(0,-8,-320,0);ctx.fill();ctx.restore()}
+ ctx.restore();
+}
 menu();
 function bossAct(){
  const B=g.boss,t=g.t;if(g.done||t<B.next)return;B.next=t+(g.x>.65?2.3:3.3);
@@ -506,15 +562,15 @@ function bossAct(){
  const [name,type]=B.bag.pop();say(`${name}!`);g.shake=20;tone(200,.6,'sawtooth',.2,60);
  if(type==='nova')g.bnova=t+3;
  if(type==='shield')g.bguard=t+2.5;
- if(type==='mute'){g.mute=t+1.8;g.me.boost=0}
+ if(type==='mute'){g.mute=t+1.3;g.me.boost=0}
  if(type==='seal')for(const k in g.cd){const c=g.cd[k];c.at=Math.max(c.at,t+6)}
  if(type==='bomb'&&!g.shot)g.shot={u:0,me:false};
  if(type==='stop')g.bstop=t+1.2;
  if(type==='weaken')g.bweak=t+3.5;
  if(type==='drain')g.bdrain=t+4;
  if(type==='veil')g.veil=t+3.5;
- if(type==='push'&&t>g.guard)g.x=Math.max(.08,g.x-.08);
- if(type==='meteor'&&t>g.guard){g.x=Math.max(.08,g.x-.13);g.shake=40}
+ if(type==='push'&&t>g.guard&&!(t<g.wall))g.x=Math.max(.08,g.x-.08);
+ if(type==='meteor'&&t>g.guard&&!(t<g.wall)){g.x=Math.max(.08,g.x-.13);g.shake=40}
  if(type==='rage')g.brage=t+5;
  if(type==='heal')g.x+=(.5-g.x)*.6;
 }
@@ -564,13 +620,15 @@ function wire(conn){
   if('p' in d){g.cpu.power=+d.p||0;g.foeGuard=d.guard;if(!net.host)g.x=1-d.x}
   if('end' in d)g.end=d.end;
   if(d.sk==='bomb')g.shot={u:0,me:false};
-  if(d.sk==='notap')g.mute=t+5;
-  if(d.sk==='noskill')for(const k in g.cd)g.cd[k].at=Math.max(g.cd[k].at,t+10);
+  if(d.sk==='notap')g.mute=t+3.5;
+  if(d.sk==='noskill')for(const k in g.cd)g.cd[k].at=Math.max(g.cd[k].at,t+7);
   if(d.sk==='shock'&&net.host)g.x=Math.max(.1,g.x-.1);
   if((d.sk==='meteor'||d.sk==='pierce')&&net.host)g.x=Math.max(.08,g.x-(d.sk==='meteor'?.13:.08));
   if(d.sk==='revive'&&net.host)g.x=Math.min(g.x,.55);
   if(d.sk==='freeze')g.b.frozen=t+4; if(d.sk==='curse')g.b.cursed=t+8; if(d.sk==='volley')g.hurt=t+8;
   if(d.sk==='breaker')g.guard=0;
+  if(d.sk==='push'&&net.host&&!(t<g.wall))g.x=Math.max(.05,g.x-Math.min(.5,Math.max(0,+d.v||0)));
+  if(d.sk==='weak')g.hurt=t+3;
   if(d.sk==='stop')g.b.stopped=t+1.5;
   if(d.sk==='drain')g.b.drained=t+4/(1+.35*Math.max(0,(d.n||1)-1));
  });
