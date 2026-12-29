@@ -51,17 +51,28 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 #cinfo{display:block;min-height:1.4em;text-align:left;color:#ffe36e}
 .modal{position:fixed;inset:0;z-index:8;background:#171233;overflow:auto;padding:16px}
 #skills button{width:47%;vertical-align:top}
+#menus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#menus button{font-size:2rem;padding:12px 4px;border:3px solid;border-radius:14px;box-shadow:0 4px 0 #0008}
+#menus b,#menus small{display:block}#menus b{font-size:1.2rem}#menus small{font-size:.8rem}
+#bstaff{border-color:#ffc43d;background:#4a3510}#bskill{border-color:#3da5ff;background:#10304f}#bvow{border-color:#ff5a7a;background:#4d1427}#bdraw{border-color:#58d66b;background:#123d20}
+#menus [hidden]{display:none}
+#rods>div{display:flex;gap:6px;margin:6px 0}#rods>div button:first-child{flex:1;text-align:left}
+.close{position:sticky;bottom:8px;width:100%;margin-top:12px;background:#c62f5a}
+#got{animation:pop .7s backwards;text-align:center}#got img{width:150px;animation:float 2s ease-in-out infinite alternate}
+@keyframes float{to{transform:translateY(-14px) rotate(4deg)}}
+#rays{position:fixed;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(#ffd45a44 0 8deg,#0000 8deg 20deg);animation:turn 12s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 6</small>
+<h1>魔砲相克</h1><small>版 7</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
 <div id="els"></div>
-<div id="meta"></div><h2>杖</h2><div id="rods"></div>
-<p><button id="bskill"></button> <button id="bvow"></button> <button id="bdraw" hidden>杖のお絵描き</button></p>
+<div id="meta"></div>
+<div id="menus"><button id="bstaff"></button><button id="bskill"></button><button id="bvow"></button><button id="bdraw" hidden>🖌<b>杖を描く</b><small>自分だけの杖</small></button></div>
 <div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
@@ -74,6 +85,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
 <section id="result" hidden><h2 id="verdict"></h2><button id="again">もう一度</button><div id="ad">広告枠</div></section>
 </main><div id="gacha" hidden></div>
+<div id="mrod" class="modal" hidden><h2>杖の保管場所</h2><p>押すと装備。いらない杖は捨てられます</p><div id="rods"></div><button class="close">閉じる</button></div>
 <div id="mskill" class="modal" hidden><h2>スキル(3つまで)</h2><div id="skills"></div><div id="urs"></div><button class="close">決定</button></div>
 <div id="mvow" class="modal" hidden><h2>縛りを結ぶ</h2><div id="vows"></div><button class="close">決定</button></div>
 <div id="mdraw" class="modal" hidden><h2>杖を描く</h2><p>長い一本線で杖、丸で魔法陣。色で属性が決まる</p><div id="pens"></div><canvas id="dc" width="200" height="400" style="width:220px;touch-action:none;background:#000"></canvas><p><button id="dclear">消す</button> <button id="dsave">完成</button> <button class="close">閉じる</button></p><p id="dres"></p></div>
@@ -360,19 +372,25 @@ function dup(k){if((S.lb[k]||0)<100){S.lb[k]=(S.lb[k]||0)+1;return `限界突破
 let S={pt:0,total:0,rod:0,own:[],gr:[],eq:[],max:1,lb:{},ur:[],ueq:'',ucd:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mk')))}catch(e){}
 const save=()=>{try{localStorage.setItem('mk',JSON.stringify(S))}catch(e){}};
-const has=i=>S.total>=RODS[i][3]||S.gr.includes(i);
+const has=i=>!(S.gone||[]).includes(i)&&(S.total>=RODS[i][3]||S.gr.includes(i));
 const rod=i=>`<span class="r r${i}"${i>8?` style="color:${RODS[i][2]};text-shadow:0 0 10px ${RODS[i][2]}"`:''}>${RODS[i][0]}</span>`;
 function btn(html,on,fn,parent){const b=document.createElement('button');b.innerHTML=html;b.setAttribute('aria-pressed',on);b.onclick=fn;$(parent).append(b);return b}
 function menu(){
- const next=RODS.find((r,i)=>i<7&&!has(i));
+ const next=RODS.find((r,i)=>i<7&&S.total<r[3]);
  $('meta').innerHTML=`<h2>${S.pt}pt</h2>${next?`次の杖まで累計あと${next[3]-S.total}pt`:'通常の杖はすべて解放済み'}`;
  $('rods').innerHTML=$('skills').innerHTML='';
- RODS.forEach((r,i)=>{if(has(i))btn(`${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},'rods')});
+ RODS.forEach((r,i)=>{if(!has(i))return;const row=document.createElement('div');row.id='row'+i;$('rods').append(row);
+  btn(`${S.rod===i?'✔ ':''}${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},row.id);
+  if(i){let sure=false;const d=btn('捨てる',false,()=>{if(!sure){sure=true;d.textContent='本当に捨てる';d.style.background='#c62f5a';return}discard(i)},row.id)}});
  S.own.forEach(k=>btn(`${SK[k][0]}${limText(k)}<br><small>${SK[k][1]}</small>`,S.eq.includes(k),()=>{S.eq=S.eq.includes(k)?S.eq.filter(x=>x!==k):[...S.eq,k].slice(-3);save();menu()},'skills'));
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
  $('g1').disabled=S.pt<100;$('g10').disabled=S.pt<900;
  urMenu();
+}
+function discard(i){
+ S.gr=S.gr.filter(x=>x!==i);delete S.lb['r'+i];if(i<7)S.gone=[...(S.gone||[]),i];if(i===15)delete S.custom;
+ if(S.rod===i)S.rod=0;save();menu();
 }
 function pull(n){
  const cost=n>1?900:100;if(S.pt<cost)return;S.pt-=cost;
@@ -608,10 +626,21 @@ $('dsave').onclick=()=>{
  if(!total){$('dres').textContent='何か描いてください';return}
  const els=Object.keys(ink).filter(k=>ink[k]>total*.15).sort((a,b)=>ink[b]-ink[a]);if(!els.length)return;
  const m=Math.round((1.5+staff*.6+Math.min(rings,3)*.2-(els.length-1)*.1)*100)/100;
- S.custom={els,m,img:dc.toDataURL()};setCustom();S.rod=15;save();menu();
+ S.custom={els,m,img:dc.toDataURL()};setCustom();S.rod=15;save();menu();$('mdraw').hidden=true;wipe();gotStaff();
  $('dres').textContent=`倍率×${m}(杖らしさ${Math.round(staff*100)}% / 魔法陣${Math.min(3,Math.round(rings))}個)`};
-const counts=()=>{$('bskill').textContent=`スキル(${S.eq.length}/3${S.ueq?'+★':''})`;$('bvow').textContent=`縛り(${Object.keys(VOWS).filter(k=>$(k).checked).length})`;$('bdraw').hidden=!S.clear};
-$('bskill').onclick=()=>$('mskill').hidden=false;$('bvow').onclick=()=>$('mvow').hidden=false;$('bdraw').onclick=()=>$('mdraw').hidden=false;
+function gotStaff(){
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,i<4?.25:1,'square',.12),i*140));
+ const G=$('gacha');G.hidden=false;
+ G.innerHTML=`<div id="rays"></div><div id="got" style="position:relative"><h2>杖が完成した!</h2><img src="${S.custom.img}" alt="自作の杖"><h2>${rod(15)}</h2><p>倍率 ×${S.custom.m}<br>保管場所に入れて、装備しました</p><button>受け取る</button></div>`;
+ G.querySelector('button').onclick=()=>{G.hidden=true;G.innerHTML=''};
+}
+const counts=()=>{const tile=(id,icon,name,sub)=>{const h=`${icon}<b>${name}</b><small>${sub}</small>`;if($(id).dataset.h!==h){$(id).dataset.h=h;$(id).innerHTML=h}};
+ tile('bstaff','🪄','杖の保管場所',RODS[has(S.rod)?S.rod:0][0]);
+ tile('bskill','⚡','スキル',`装備 ${S.eq.length}/3${S.ueq?' +★':''}`);
+ tile('bvow','⛓','縛り',`${Object.keys(VOWS).filter(k=>$(k).checked).length}個 結んでいる`);
+ $('bdraw').hidden=!S.clear};
+$('bstaff').onclick=()=>{menu();$('mrod').hidden=false};$('bskill').onclick=()=>$('mskill').hidden=false;$('bvow').onclick=()=>$('mvow').hidden=false;$('bdraw').onclick=()=>$('mdraw').hidden=false;
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>{b.closest('.modal').hidden=true;counts()});
 setCustom();setInterval(counts,500);
 menu();counts();
