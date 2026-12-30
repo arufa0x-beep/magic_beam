@@ -62,11 +62,15 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 @keyframes float{to{transform:translateY(-14px) rotate(4deg)}}
 #rays{position:fixed;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(#ffd45a44 0 8deg,#0000 8deg 20deg);animation:turn 12s linear infinite}
 @keyframes turn{to{transform:rotate(1turn)}}
+#gfx{display:block;width:100%;margin:12px 0;padding:18px 8px;border:4px solid transparent;border-radius:18px;color:#fff;text-shadow:0 0 8px #000,0 0 14px #fff8;
+background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90deg,#ff4f8b,#ffd45a,#5dffb0,#4fc3ff,#b46bff,#ff4f8b) border-box;background-size:200%;animation:flow 2s linear infinite;box-shadow:0 0 22px #b46bff}
+#gfx b,#gfx small{display:block}#gfx b{font-size:1.25rem}#gfx:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
+@media(prefers-reduced-motion:reduce){#gfx{animation:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 15</small>
+<h1>魔砲相克</h1><small>版 17</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -74,6 +78,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 <div id="meta"></div>
 <div id="menus"><button id="bstaff"></button><button id="bskill"></button><button id="bvow"></button><button id="bdraw" hidden>🖌<b>杖を描く</b><small>自分だけの杖</small></button><button id="bghost">👻<b>ゴースト対戦</b><small>過去の相手と再戦</small></button><button id="bsword" hidden>⚔<b>剣を描く</b><small>魔剣を作る</small></button></div>
 <div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
+<button id="gfx"><b>✦ ビームエフェクトガチャ ✦</b><small>1000万pt・1日2回まで</small></button>
 <button id="gureset" hidden>500ptで待ち時間を飛ばす</button>
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
@@ -327,7 +332,7 @@ function loop(now){
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
  for(const f of g.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;ctx.fillStyle=f.c;ctx.fillRect(f.x,f.y,5,5)}
- staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);legendDraw(t);
+ staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);legendDraw(t);fxDraw(t);
  if(g.chant){
   if(!p0)text([...g.chant].slice(0,Math.ceil(t/Math.max(me.delay-.5,.5)*[...g.chant].length)).join(''),140,38,EL[me.el].c);
   else if(t-g.fired<1.8)text(g.chant,420,52,EL[me.el].c)}
@@ -365,8 +370,8 @@ const SK={bomb:['爆裂瓶','投げて敵を4秒弱らせる'],rechant:['再詠�
 notap:['呪言「押すな」','敵の連打を3.5秒封じる'],noskill:['呪言「使うな」','敵のスキルを7秒封じる'],
 guard:['結界','4秒間押し込まれない'],drain:['吸魔','4秒間、敵の力を奪う'],surge:['限界突破','4秒間、威力が大幅アップ'],
 shock:['衝撃波','ぶつかり合いを一気に押し返す'],mirror:['反射鏡','8秒以内の投擲を跳ね返す'],cleanse:['浄化','封印と弱体化を解く'],
-stop:['時止め','敵のビームを1.5秒止める'],clone:['分身','4秒間、威力1.5倍'],gamble:['大博打','半々で超強化か弱体化'],
-flash:['閃光','2.5秒間、相手の視界を少し奪う'],frenzy:['狂喜乱打','5秒間、連打の効果が2倍'],comeback:['逆境','劣勢で使うほど強い5秒強化'],
+stop:['時止め','敵のビームを1秒止める'],clone:['分身','4秒間、威力1.5倍'],gamble:['大博打','半々で超強化か弱体化'],
+flash:['閃光','2.5秒間、相手の視界を少し奪う'],bossrate:['ボス出現率アップ','装備中、ボスが出る確率+10%'],bossdrop:['ボスドロップアップ','装備中、ボスの武器が落ちる確率+10%'],frenzy:['狂喜乱打','5秒間、連打の効果が2倍'],comeback:['逆境','劣勢で使うほど強い5秒強化'],
 overdrive:['超過駆動','5秒間1.8倍、その後3秒弱体化'],awaken:['覚醒','6秒間、威力1.35倍'],fever:['無双連舞','6秒間、連打の勢いが最大のまま'],
 meteor:['流星群','ぶつかり合いを大きく押し返す'],pierce:['貫通撃','結界を砕いて押し込む'],freeze:['氷縛','4秒間、敵の威力を4割減'],
 curse:['衰弱の呪い','8秒間、敵の威力を25%減'],volley:['爆裂乱舞','8秒間、敵を大きく弱らせる'],breaker:['術式破壊','敵の強化・結界・投擲を打ち消す'],
@@ -392,7 +397,7 @@ function menu(){
  RODS.forEach((r,i)=>{if(!has(i)||i>=15)return;const row=document.createElement('div');row.id='row'+i;$('rods').append(row);
   btn(`${S.rod===i?'✔ ':''}${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},row.id);
   if(i){let sure=false;const d=btn('捨てる',false,()=>{if(!sure){sure=true;d.textContent='本当に捨てる';d.style.background='#c62f5a';return}discard(i)},row.id)}});
- drawnRows();
+ drawnRows();fxRows();
  S.own.forEach(k=>btn(`${SK[k][0]}${limText(k)}<br><small>${SK[k][1]}</small>`,S.eq.includes(k),()=>{S.eq=S.eq.includes(k)?S.eq.filter(x=>x!==k):[...S.eq,k].slice(-3);save();menu()},'skills'));
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
@@ -402,7 +407,7 @@ function menu(){
 const SWORDNAME=['炎帝剣レーヴァ','月刃ルナエッジ','聖剣ルクス・レガリア','氷刃グレイシア','魔剣ノクターン','樹剣ユグドラ'];
 function dropSword(boss,el){
  const name=SWORDNAME[SWORDBOSS.indexOf(boss)];
- if((S.blades||[]).some(w=>w.boss===name)){S.pt+=1000;return ' / 魔剣が重複(+1000pt)'}
+ if((S.blades||[]).some(w=>w.boss===name))return ` / 魔剣が重複(${dupW('sw'+name)})`;
  const c=document.createElement('canvas');c.width=200;c.height=400;const x=c.getContext('2d'),col=EL[el].c;x.shadowColor=col;x.shadowBlur=20;
  const shape=(f,p)=>{x.fillStyle=f;x.beginPath();p.forEach(q=>x.lineTo(...q));x.fill()};
  shape(col,[[100,10],[128,70],[120,285],[80,285],[72,70]]);shape('#fff',[[100,30],[108,80],[100,280],[92,80]]);
@@ -413,7 +418,7 @@ function dropSword(boss,el){
 function drawnRows(){
  for(const [list,one,idx] of [['customs','custom',15],['blades','blade',16]])(S[list]||[]).forEach((w,n)=>{
   const row=document.createElement('div');row.id=list+n;$('rods').append(row);const on=S.rod===idx&&S[one]?.img===w.img;
-  btn(`${on?'✔ ':''}<img src="${w.img}" width="24" alt=""> ${w.name||(idx===16?'魔剣':'自作の杖')+(n+1)}(${w.els.map(e=>EL[e].n).join('・')}) ×${w.m}`,on,()=>{S[one]=w;S.rod=idx;setCustom();save();menu()},row.id);
+  btn(`${on?'✔ ':''}<img src="${w.img}" width="24" alt=""> ${w.name||(idx===16?'魔剣':'自作の杖')+(n+1)}(${w.els.map(e=>EL[e].n).join('・')}) ×${w.m}${w.boss?limText('sw'+w.boss):''}`,on,()=>{S[one]=w;S.rod=idx;setCustom();save();menu()},row.id);
   let sure=false;const d=btn('捨てる',false,()=>{if(!sure){sure=true;d.textContent='本当に捨てる';d.style.background='#c62f5a';return}
    S[list].splice(n,1);if(S[one]?.img===w.img){S[one]=S[list].at(-1);if(!S[one]){delete S[one];S.gr=S.gr.filter(x=>x!==idx)}if(S.rod===idx)S.rod=0}setCustom();save();menu()},row.id);
   const rn=btn('改名<br><small>100万pt</small>',false,()=>{
@@ -490,7 +495,7 @@ function metaStart(foe){
   if(net.host)g.x=.5-(v.back?.2:0)+(foe.vows.includes('back')?.2:0)}
  $('info').textContent=shown.join(' | ');
  $('acts').innerHTML='';Object.assign(g,{scale:1,flash:0,t0:0,gold:0,one:0,d0:g.me.delay,used:0,wall:0,rain:0,zan:0,zp:0,hold:null,swipe:null,cuts:[],n:0});
- if(!g.v.vNoSkill){S.eq.forEach(k=>g.cd[k]={b:btn(SK[k][0],false,()=>use(k),'acts'),at:0});
+ if(!g.v.vNoSkill){S.eq.filter(k=>k!=='bossrate'&&k!=='bossdrop').forEach(k=>g.cd[k]={b:btn(SK[k][0],false,()=>use(k),'acts'),at:0});
   const u=S.ueq;if(u&&S.ur.includes(u)&&!g.v.vNoUr){const b=btn('★'+UR[u][0],false,()=>useUR(u,b),'acts');b.style.borderColor='#ff5ad0'}}
 }
 function say(t){g.say=t;g.sayT=1.5}
@@ -506,7 +511,7 @@ function use(k){
  if(k==='shock'&&(!net||net.host)){g.x=Math.min(.9,g.x+.1);g.shake=30}
  if(k==='cleanse')g.veil=g.bweak=0;
  if(k==='mirror')g.b.mirror=t+8; if(k==='cleanse')g.mute=g.hurt=0;
- if(k==='stop')g.b.stop=t+1.5; if(k==='clone')g.b.clone=t+4*d; if(k==='frenzy')g.b.frenzy=t+5*d;
+ if(k==='stop')g.b.stop=t+1; if(k==='clone')g.b.clone=t+4*d; if(k==='frenzy')g.b.frenzy=t+5*d;
  if(k==='gamble'){const w=rnd(1)<.5;g.b.gamble=t+4*d;g.b.luck=w?1.2:-.4;say(w?'大当たり!':'はずれ…')}
  if(k==='comeback'){g.b.comeback=t+5*d;g.b.back=g.x<.35?1.1:.25}
  if(k==='bomb')g.shot={u:0,me:true};
@@ -569,11 +574,11 @@ function metaEnd(win){
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<200)S.max++;
  let extra='';
  if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
-  if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15)extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dup('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
+  if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15+passive('bossdrop'))extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15+passive('bossdrop')){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dupW('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
  save();menu();$('verdict').textContent+=` +${get}pt`+(S.streak>1?` (${S.streak}連勝 +${chain})`:'')+(!win&&g.v.vAllIn?' 全賭け -300pt':'')+extra;
  $('again').hidden=false;
  // Lv.20以上のCPUに勝つと15%でボス乱入
- if(win&&!g.foe&&!g.boss&&g.lv>=20&&Math.random()<.15){
+ if(win&&!g.foe&&!g.boss&&g.lv>=20&&Math.random()<.15+passive('bossrate')){
   const i=rnd(BOSSES.length)|0,boss=g.lv>100?[SWORDBOSS[i],BOSSES[i][1],BOSSES[i][2]]:BOSSES[i];$('again').hidden=true;
   $('verdict').textContent+=` ⚠ ${boss[0]} が現れた…`;tone(70,2.5,'sawtooth',.25,35);
   setTimeout(()=>startGame(null,boss),3000)}
@@ -702,7 +707,7 @@ $('bsword').onclick=()=>{sword=true;wipe();$('mdraw').hidden=false};
 setInterval(()=>$('bsword').hidden=!S.clear2,500);
 function swordSetup(foe,boss,ghost){
  const {me,cpu}=g;Object.assign(g,{ghost,ei:0,rec:null,cmd:null,sw:null});
- g.msword=S.rod===16;g.esword=ghost?ghost.rod===16:foe?foe.rod===16:g.lv>100;
+ g.msword=S.rod===16;if(S.fx>=0)me.power*=lim('fx'+S.fx);if(g.msword&&S.blade.boss)me.power*=1+(S.lb['sw'+S.blade.boss]||0)/1000;g.esword=ghost?ghost.rod===16:foe?foe.rod===16:g.lv>100;
  const win=adv(me.el,cpu.el)>1,lose=adv(cpu.el,me.el)>1;
  if(g.msword){$('tap').textContent='光る線をなぞって斬れ';if(g.v.rhythm){g.v.rhythm=false;me.power-=.1}}else $('tap').textContent=g.v.rhythm?'拍に合わせて叩く':'連打して押し込め';
  if(g.msword){if(win)me.power*=1.25;if(lose){me.power*=.65;cpu.power*=1.3}}
@@ -782,6 +787,48 @@ function legendDraw(t){
  for(let i=0;i<3;i++){const u=(t*.6+i/3)%1;ctx.globalAlpha=1-u;ctx.beginPath();ctx.ellipse(440,600,40+u*260,(40+u*260)*.35,0,0,7);ctx.stroke()}
  ctx.restore();
 }
+const passive=k=>S.eq.includes(k)&&!g.v.vNoSkill?.1:0;
+function dupW(k){const v=S.lb[k]||0;if(v>=100){S.pt+=1000;return '上限のため+1000pt'}S.lb[k]=Math.min(100,v+5);return `限界突破+${(S.lb[k]/10).toFixed(1)}%`}
+// [名前, 粒, 色, 動き, 数]  色がrainbowなら虹色
+const FX=[['桜吹雪','leaf','#ffb7d5','spiral',40],['新緑の風','leaf','#7dff9a','flow',35],['星屑','✦','#fff6a0','flow',45],['流星雨','✦','#9fd8ff','rain',40],['恋の魔法','♥','#ff5a9a','spiral',25],
+['旋律','♪','#c9a0ff','spiral',24],['吹雪','❄','#e8fbff','rain',50],['泡沫','ring','#7fe8ff','flow',30],['雷神','bolt','#ffe93a','flow',6],['紅蓮の蝶','蝶','#ff6a30','spiral',16],
+['羽ばたき','leaf','#ffffff','rain',35],['曼珠沙華','✺','#ff2850','burst',30],['言霊','言','#ffd45a','orbit',20],['虹の奔流','✦','rainbow','flow',60],['超新星','✹','rainbow','burst',55],
+['銀河','●','#8a7bff','orbit',70],['冥府の手','爪','#a030ff','burst',22],['昇龍','dragon','#40ffc0','flow',26],['鳳凰','dragon','#ffa020','flow',26],['神々の黄昏','bolt','rainbow','burst',14]];
+function fxDraw(t){
+ const f=FX[S.fx];if(!f||t<g.me.delay)return;const [,shape,color,mode,n]=f,A=[440,598],C=[440-80*g.x,598-363*g.x];
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.shadowBlur=14;ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let i=0;i<n;i++){
+  const u=(t*.8+i/n)%1,col=color==='rainbow'?`hsl(${(t*200+i*17)%360} 100% 65%)`:color,wob=Math.sin(i*7+t*5),r=9+(i%4)*4;
+  let x=A[0]+(C[0]-A[0])*u,y=A[1]+(C[1]-A[1])*u;
+  if(mode==='flow')x+=wob*55;
+  if(mode==='spiral'){x+=Math.cos(u*16-t*7+i%2*3.14)*(110-u*70);y+=Math.sin(u*16-t*7)*30}
+  if(mode==='rain'){x=(i*97+Math.sin(t+i)*40)%720;y=(i*59+t*(150+i%5*40))%760}
+  if(mode==='burst'){const d=u*(140+i%3*70);x=C[0]+Math.cos(i*2.4)*d;y=C[1]+Math.sin(i*2.4)*d}
+  if(mode==='orbit'){const a=t*2+i*.4,d=40+(i*7)%180;x=A[0]+Math.cos(a)*d;y=A[1]+Math.sin(a)*d*.4-(i%9)*8}
+  ctx.fillStyle=ctx.strokeStyle=ctx.shadowColor=col;ctx.lineWidth=3;
+  if(shape==='leaf')leaf(ctx,x,y,r,t*3+i);
+  else if(shape==='ring'){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke()}
+  else if(shape==='bolt'){ctx.beginPath();ctx.moveTo(x,y);for(let k=1;k<5;k++)ctx.lineTo(x+(rnd(2)-1)*45,y-k*24);ctx.stroke()}
+  else if(shape==='dragon'){const s2=Math.sin(u*14-t*9)*60*(1-u*.5);ctx.beginPath();ctx.arc(x+s2,y,(8+u*22)*(1-u*.4),0,7);ctx.fill();
+   if(i===0){ctx.font='bold 54px serif';ctx.fillStyle='#fff';ctx.fillText(S.fx===18?'鳳':'龍',x+s2,y)}}
+  else{ctx.font=`${r*2.4}px serif`;ctx.fillText(shape,x,y)}
+ }
+ ctx.restore();
+}
+const fxToday=()=>{const d=new Date().toDateString();if(S.fxDay!==d){S.fxDay=d;S.fxN=0}return S.fxN};
+function fxRows(){
+ const h=document.createElement('h2');h.textContent='ビームエフェクト';$('rods').append(h);
+ if(!S.fxs?.length){h.textContent+='(エフェクトガチャで手に入ります)';return}
+ const row=document.createElement('div');row.id='fxrow';row.style.flexWrap='wrap';$('rods').append(row);
+ for(const i of [-1,...S.fxs])btn(i<0?'なし':FX[i][0]+limText('fx'+i),(S.fx??-1)===i,()=>{S.fx=i;save();menu()},'fxrow');
+}
+$('gfx').onclick=()=>{
+ const own=S.fxs||[];if(S.pt<1e7||fxToday()>=2)return;
+ const i=rnd(FX.length)|0,k='fx'+i;S.pt-=1e7;S.fxN++;let note='';
+ if(!own.includes(i)){S.fxs=[...own,i];S.fx=i}else if((S.lb[k]||0)<50){S.lb[k]=(S.lb[k]||0)+10;note=` 被り! 威力+${S.lb[k]/10}%`}else{S.pt+=5e6;note=' 上限のため+500万pt'}
+ save();menu();
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r8">エフェクト「${FX[i][0]}」${note}</b>`])};
+setInterval(()=>{const n=fxToday();$('gfx').disabled=S.pt<1e7||n>=2},500);
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
@@ -896,7 +943,7 @@ function skillIn(d,t){
    if(has('slow')||has('vLate'))g.bstop=t+4;if(has('back')||has('vDeep')){if(net&&net.host)g.x=Math.max(.08,g.x-.2)}
    if(has('vNoSkill')||has('vOne')){g.v.vOne=true;g.used=1}say('天秤!縛りを背負わされた')}
   if(d.sk==='weak')g.hurt=t+3;
-  if(d.sk==='stop')g.b.stopped=t+1.5;
+  if(d.sk==='stop')g.b.stopped=t+1;
   if(d.sk==='drain')g.b.drained=t+4/(1+.35*Math.max(0,(d.n||1)-1));
 }
 function room(host){
