@@ -66,7 +66,7 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 14</small>
+<h1>魔砲相克</h1><small>版 15</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -327,7 +327,7 @@ function loop(now){
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
  for(const f of g.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;ctx.fillStyle=f.c;ctx.fillRect(f.x,f.y,5,5)}
- staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);
+ staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);legendDraw(t);
  if(g.chant){
   if(!p0)text([...g.chant].slice(0,Math.ceil(t/Math.max(me.delay-.5,.5)*[...g.chant].length)).join(''),140,38,EL[me.el].c);
   else if(t-g.fired<1.8)text(g.chant,420,52,EL[me.el].c)}
@@ -399,12 +399,30 @@ function menu(){
  $('g1').disabled=S.pt<100;$('g10').disabled=S.pt<900;
  urMenu();
 }
+const SWORDNAME=['炎帝剣レーヴァ','月刃ルナエッジ','聖剣ルクス・レガリア','氷刃グレイシア','魔剣ノクターン','樹剣ユグドラ'];
+function dropSword(boss,el){
+ const name=SWORDNAME[SWORDBOSS.indexOf(boss)];
+ if((S.blades||[]).some(w=>w.boss===name)){S.pt+=1000;return ' / 魔剣が重複(+1000pt)'}
+ const c=document.createElement('canvas');c.width=200;c.height=400;const x=c.getContext('2d'),col=EL[el].c;x.shadowColor=col;x.shadowBlur=20;
+ const shape=(f,p)=>{x.fillStyle=f;x.beginPath();p.forEach(q=>x.lineTo(...q));x.fill()};
+ shape(col,[[100,10],[128,70],[120,285],[80,285],[72,70]]);shape('#fff',[[100,30],[108,80],[100,280],[92,80]]);
+ shape('#e8c167',[[35,270],[100,292],[165,270],[140,310],[60,310]]);shape('#5b3b24',[[89,305],[111,305],[111,370],[89,370]]);shape(col,[[100,362],[117,380],[100,398],[83,380]]);
+ S.blade={els:[el],m:2.5,img:c.toDataURL(),name,boss:name,v2:1};S.blades=[...(S.blades||[]),S.blade].slice(-30);setCustom();
+ return ` / 魔剣「${name}」を手に入れた!(杖の保管場所へ)`;
+}
 function drawnRows(){
  for(const [list,one,idx] of [['customs','custom',15],['blades','blade',16]])(S[list]||[]).forEach((w,n)=>{
   const row=document.createElement('div');row.id=list+n;$('rods').append(row);const on=S.rod===idx&&S[one]?.img===w.img;
   btn(`${on?'✔ ':''}<img src="${w.img}" width="24" alt=""> ${w.name||(idx===16?'魔剣':'自作の杖')+(n+1)}(${w.els.map(e=>EL[e].n).join('・')}) ×${w.m}`,on,()=>{S[one]=w;S.rod=idx;setCustom();save();menu()},row.id);
   let sure=false;const d=btn('捨てる',false,()=>{if(!sure){sure=true;d.textContent='本当に捨てる';d.style.background='#c62f5a';return}
-   S[list].splice(n,1);if(S[one]?.img===w.img){S[one]=S[list].at(-1);if(!S[one]){delete S[one];S.gr=S.gr.filter(x=>x!==idx)}if(S.rod===idx)S.rod=0}setCustom();save();menu()},row.id)});
+   S[list].splice(n,1);if(S[one]?.img===w.img){S[one]=S[list].at(-1);if(!S[one]){delete S[one];S.gr=S.gr.filter(x=>x!==idx)}if(S.rod===idx)S.rod=0}setCustom();save();menu()},row.id);
+  const rn=btn('改名<br><small>100万pt</small>',false,()=>{
+   const inp=document.createElement('input');inp.type='text';inp.maxLength=20;inp.value=w.name||'';row.append(inp);rn.disabled=true;
+   btn('決定',false,()=>{const name=inp.value.replace(/[<>&"'`]/g,'').trim();if(!name||S.pt<1e6)return;S.pt-=1e6;w.name=name;
+    let legend=false;if(w.q!=null&&!w.legend){const sw=idx===16,nm=nameScore(name,w.els,sw);w.m=Math.round(((sw?1.5:1.45)+.7*w.q+.2*nm+.4*w.q*nm)*100)/100;legend=bless(w,sw)}
+    S[one]=w;S.rod=idx;setCustom();save();menu();if(legend)legendShow()},row.id)},row.id);
+  rn.disabled=S.pt<1e6;
+ });
 }
 function discard(i){
  S.gr=S.gr.filter(x=>x!==i);delete S.lb['r'+i];if(i<7)S.gone=[...(S.gone||[]),i];if(i===15)delete S.custom;if(i===16)delete S.blade;
@@ -459,7 +477,7 @@ $('g1').onclick=()=>pull(1);$('g10').onclick=()=>pull(10);
 const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,Math.min(l,100)-20)*.1+Math.max(0,l-100)*.03;
 function metaStart(foe){
  const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
- g.me.power*=S.rod>=15?((u=>u.els.includes(g.me.el)?u.m:1+(u.m-1)*.4)(S.rod===15?S.custom:S.blade)):RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
+ g.me.power*=S.rod>=15?((u=>u.legend||u.els.includes(g.me.el)?u.m:1+(u.m-1)*.4)(S.rod===15?S.custom:S.blade)):RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
  if(S.eq.includes('rechant')&&!g.v.vNoSkill&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
  if(cv2==='slow'){g.cpu.delay+=3;g.cpu.power+=.25}
@@ -551,7 +569,7 @@ function metaEnd(win){
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<200)S.max++;
  let extra='';
  if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
-  if(Math.random()<.15){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dup('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
+  if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15)extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dup('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
  save();menu();$('verdict').textContent+=` +${get}pt`+(S.streak>1?` (${S.streak}連勝 +${chain})`:'')+(!win&&g.v.vAllIn?' 全賭け -300pt':'')+extra;
  $('again').hidden=false;
  // Lv.20以上のCPUに勝つと15%でボス乱入
@@ -652,10 +670,10 @@ $('dsave').onclick=()=>{
  if(!total){$('dres').textContent='何か描いてください';return}
  const els=Object.keys(ink).filter(k=>ink[k]>total*.15).sort((a,b)=>ink[b]-ink[a]);if(!els.length)return;
  const name=$('wname').value.replace(/[<>&"'`]/g,'').trim(),q=drawScore(strokes,sword,Math.min(3,rings),total),nm=nameScore(name,els,sword);
- const m=Math.round(((sword?1.5:1.45)+.7*q+.2*nm+.4*q*nm)*100)/100,w={els,m,img:dc.toDataURL(),name,v2:1};
+ const m=Math.round(((sword?1.5:1.45)+.7*q+.2*nm+.4*q*nm)*100)/100,w={els,m,img:dc.toDataURL(),name,v2:1,q};const legend=bless(w,sword);
  if(sword){S.blade=w;S.rod=16}else{S.custom=w;S.rod=15}
  const L=sword?'blades':'customs';S[L]=[...(S[L]||[]),w].slice(-30);
- setCustom();save();menu();$('mdraw').hidden=true;wipe();gotStaff();
+ setCustom();save();menu();$('mdraw').hidden=true;wipe();legend?legendShow():gotStaff();
  $('dres').textContent=`倍率×${m}(絵${Math.round(q*100)}点 / 名前${Math.round(nm*100)}点)`;$('wname').value=''};
 function gotStaff(){
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
@@ -735,6 +753,34 @@ function drawScore(strokes,sword,rings,total){
  let q=sword?long*.2+(guard?.15:0)+(edge?.15:0)+sym*.25+detail*.25:long*.2+rings*.1+sym*.25+detail*.25;
  if(total>4000)q*=4000/total; // 塗りつぶしや落書きは減点
  return Math.min(1,q);
+}
+function bless(w,sword){
+ if(sword||w.name!=='木の杖'||w.els.join()!=='wood')return false;w.m=2.75;w.legend=1;return true;
+}
+function leaf(x,px,py,r,a){x.beginPath();x.ellipse(px,py,r,r*.45,a,0,7);x.fill()}
+function legendShow(){
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const G=$('gacha');G.hidden=false;G.innerHTML='<canvas></canvas>';const c=G.firstChild,x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,img=new Image();img.src=S.custom.img;
+ c.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-height:none';
+ [131,196,262,330,392].forEach((f,i)=>setTimeout(()=>tone(f,2.5,'sine',.15),i*500));
+ const lines=['お前は、初期の杖を選ぶか、、','よかろう、、','我が力、たくそう'];let t0;
+ const branch=(px,py,len,a,d,grow)=>{if(d>7||grow<=d)return;const k=Math.min(1,grow-d),ex=px+Math.sin(a)*len*k,ey=py-Math.cos(a)*len*k;
+  x.lineWidth=(8-d)*1.6;x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();if(d>4){x.fillStyle='#7dff9a';leaf(x,ex,ey,7,a)}
+  branch(ex,ey,len*.76,a-.45,d+1,grow);branch(ex,ey,len*.76,a+.45,d+1,grow)};
+ (function f(now){
+  if(!c.isConnected)return;t0=t0||now||performance.now();const t=((now||t0)-t0)/1000;
+  x.fillStyle='#02140a';x.fillRect(0,0,W,H);x.shadowColor='#58d66b';x.shadowBlur=14;x.strokeStyle='#8a6a3a';branch(W/2,H,H*.17,0,0,t*2);
+  x.fillStyle='#d8ffd0';for(let i=0;i<50;i++)leaf(x,(i*97+Math.sin(t+i)*30)%W,(i*53+t*60)%H,5,t+i);
+  x.textAlign='center';x.fillStyle='#fff';x.font=`bold ${Math.min(22,W*.055)}px serif`;
+  lines.forEach((l,i)=>x.fillText(l.slice(0,Math.max(0,(t-2-i*2)*9|0)),W/2,H*.16+i*40,W*.94));
+  if(t>8){if(img.complete)x.drawImage(img,W/2-80,H*.38,160,320);x.fillStyle='#ffe36e';x.fillText('✨ 木の杖 ×2.75(画面をタップ)',W/2,H*.92,W*.94);c.onclick=()=>{G.hidden=true;G.innerHTML='';menu()}}
+  requestAnimationFrame(f)})();
+}
+function legendDraw(t){
+ if(S.rod!==15||!S.custom?.legend)return;ctx.save();ctx.shadowColor='#58d66b';ctx.shadowBlur=20;ctx.fillStyle='#9fffb0';ctx.strokeStyle='#7dff9a';ctx.lineWidth=3;
+ for(let i=0;i<18;i++){const a=t*2.5+i*.35,r=50+i*4;leaf(ctx,440+Math.cos(a)*r,598+Math.sin(a)*r*.45-((t*60+i*17)%90),9,a)}
+ for(let i=0;i<3;i++){const u=(t*.6+i/3)%1;ctx.globalAlpha=1-u;ctx.beginPath();ctx.ellipse(440,600,40+u*260,(40+u*260)*.35,0,0,7);ctx.stroke()}
+ ctx.restore();
 }
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
