@@ -66,11 +66,12 @@ html.fight,html.fight body{overflow:hidden;height:100%;overscroll-behavior:none}
 background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90deg,#ff4f8b,#ffd45a,#5dffb0,#4fc3ff,#b46bff,#ff4f8b) border-box;background-size:200%;animation:flow 2s linear infinite;box-shadow:0 0 22px #b46bff}
 #gfx b,#gfx small{display:block}#gfx b{font-size:1.25rem}#gfx:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 @media(prefers-reduced-motion:reduce){#gfx{animation:none}}
+#share{display:inline-block;background:#000;color:#fff;border:2px solid #fff;border-radius:999px;padding:14px 32px;font:bold 1.1rem sans-serif;text-decoration:none;margin:8px}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 17</small>
+<h1>魔砲相克</h1><small>版 18</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -571,6 +572,7 @@ function metaEnd(win){
  const chain=win?Math.min(S.streak-1,10)*20:0,get=(win?100+g.lv*30:20)*(win&&g.v.vAllIn?2:1)+chain;S.pt+=get;S.total+=get;
  if(win)S.guAt=0;else if(g.v.vAllIn)S.pt=Math.max(0,S.pt-300);
  if(win&&!g.foe&&!g.boss){if(g.lv>=100)S.clear=1;if(g.lv>=150)S.clear2=1}
+ if(win&&g.boss)cheer(`ボス「${g.boss.name}」を討伐した!`);else if(win&&!g.foe&&g.lv===S.max)cheer(`CPU Lv.${g.lv} を倒した!`);
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<200)S.max++;
  let extra='';
  if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
@@ -829,6 +831,26 @@ $('gfx').onclick=()=>{
  save();menu();
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r8">エフェクト「${FX[i][0]}」${note}</b>`])};
 setInterval(()=>{const n=fxToday();$('gfx').disabled=S.pt<1e7||n>=2},500);
+// 記念画面とXへの共有
+const cheers=[];let seenAt;
+const cheer=m=>{if(!cheers.includes(m))cheers.push(m)};
+// 持っている杖を見比べて、増えた分を祝う
+function owned(){return [...RODS.map((r,i)=>i>0&&i<15&&has(i)?r[0]:null),...(S.blades||[]).map(w=>w.name||'自作の魔剣'),...(S.customs||[]).map(w=>w.name||'自作の杖')].filter(Boolean)}
+setInterval(()=>{
+ const now=owned();if(seenAt)for(const n of now)if(!seenAt.includes(n))cheer(`「${n}」をゲットした!`);seenAt=now;
+ // 対戦中、ボス登場待ち、ほかの演出中は出さない
+ if(!cheers.length||!$('gacha').hidden||!$('battle').hidden||!$('result').hidden&&$('again').hidden)return;
+ showCheer(cheers.shift());
+},500);
+function showCheer(msg){
+ const url=location.protocol.startsWith('http')?location.origin+location.pathname:'https://arufa0x-beep.github.io/magic_beam/';
+ const link='https://twitter.com/intent/tweet?text='+encodeURIComponent(`魔砲相克で${msg}\n#魔砲相克`)+'&url='+encodeURIComponent(url);
+ const G=$('gacha');G.hidden=false;
+ G.innerHTML=`<div id="rays"></div><div id="got" style="position:relative;padding:16px"><p style="font-size:3rem;margin:0;color:#ffd45a">✦ 🏆 ✦</p><h2></h2><a id="share" target="_blank" rel="noopener">𝕏 で共有する</a><p><button>閉じる</button></p></div>`;
+ G.querySelector('h2').textContent=msg;G.querySelector('a').href=link;
+ G.querySelector('button').onclick=()=>{G.hidden=true;G.innerHTML=''};
+ [523,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.4,'square',.1),i*130));
+}
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
