@@ -71,13 +71,14 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 22</small>
+<h1>魔砲相克</h1><small>版 23</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
 <div id="els"></div>
 <div id="meta"></div>
 <div id="menus"><button id="bstaff"></button><button id="bskill"></button><button id="bvow"></button><button id="bdraw" hidden>🖌<b>杖を描く</b><small>自分だけの杖</small></button><button id="bforge" hidden>📜<b>特殊な武器を作る</b><small></small></button><button id="bghost">👻<b>ゴースト対戦</b><small>過去の相手と再戦</small></button><button id="bsword" hidden>⚔<b>剣を描く</b><small>魔剣を作る</small></button></div>
+<p><button id="bexp">💾 データを書き出す</button> <label style="display:inline-block;text-align:center;border:1px solid #6d62b5;border-radius:6px;padding:10px 14px;background:#2a2357">📂 読み込む<input type="file" id="bimp" accept=".json,application/json" hidden></label></p>
 <div id="gbtn"><button id="g1">1連ガチャ<small>100pt</small></button><button id="g10">10連ガチャ<small>900pt</small></button><button id="gu" style="grid-column:1/-1">ウルトラガチャ<small>10000pt</small></button></div>
 <button id="gfx"><b>✦ ビームエフェクトガチャ ✦</b><small>1000万pt・1日2回まで</small></button>
 <button id="gureset" hidden>500ptで待ち時間を飛ばす</button>
@@ -959,6 +960,25 @@ function weissRows(){
   if(a.value[0]==='c'){S.customs.splice(+a.value.slice(1),1);S.custom=S.customs.at(-1);if(!S.custom)delete S.custom}else discard(+a.value.slice(1));
   S.weiss={els:['light'],m:2.7,legend:1,name:'ウィース'};RODS[18]=['ウィース',2.7,'#d9c6ff',1e9];S.gr.push(18);S.rod=18;setCustom();save();menu();cheer('魔剣「ウィース」が誕生した!')},'fuse');
 }
+// 選んだ属性・縛り・詠唱を覚えておく
+const keep=()=>{S.el=mine;S.vows=Object.keys(VOWS).filter(k=>$(k).checked);S.chant=$('chant').value;save()};
+function restore(){
+ for(const k in VOWS)$(k).checked=(S.vows||[]).includes(k);$('chant').value=S.chant||'';
+ [...$('els').children].find(b=>b.dataset.k===S.el)?.onclick();
+ for(const id of ['els','vows','chant'])for(const e of ['click','change','input'])$(id).addEventListener(e,keep);
+}
+// バックアップ(端末のファイルに書き出して、読み込めるようにする)
+$('bexp').onclick=()=>{keep();const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({mk:S,ghosts:ghosts()})],{type:'application/json'}));a.download='magic_beam_save.json';document.body.append(a);a.click();a.remove()};
+$('bimp').onchange=async()=>{
+ const f=$('bimp').files[0];if(!f)return;
+ try{ // 他人から受け取ったファイルでも悪さができないように、文字を掃除する
+  const d=JSON.parse(await f.text(),(k,v)=>typeof v!=='string'?v:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>&"'`]/g,''));
+  if(typeof d?.mk?.pt!=='number')throw 0;
+  localStorage.setItem('mk',JSON.stringify(d.mk));if(Array.isArray(d.ghosts))putGhosts(d.ghosts);location.reload();
+ }catch(e){$('net').textContent='読み込めませんでした。書き出したファイルを選んでください'}
+};
+restore();
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
