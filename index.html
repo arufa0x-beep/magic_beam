@@ -67,11 +67,14 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 #gfx b,#gfx small{display:block}#gfx b{font-size:1.25rem}#gfx:disabled{filter:grayscale(.7) brightness(.7);box-shadow:none}
 @media(prefers-reduced-motion:reduce){#gfx{animation:none}}
 #share{display:inline-block;background:#000;color:#fff;border:2px solid #fff;border-radius:999px;padding:14px 32px;font:bold 1.1rem sans-serif;text-decoration:none;margin:8px}
+#chantbox{text-align:left;margin:16px 0;padding:14px;border:3px double #ffd45a;border-radius:12px;background:#241a4a}
+#chantbox label{margin:0;font-size:1.25rem;color:#ffd45a}#chant{font-size:1.15rem;padding:14px;margin:8px 0;background:#0d0a22;border:2px solid #ffd45a}
+#chantbox ul{margin:0;padding-left:1.2em;font-size:.85rem;line-height:1.7}#chantbox b{color:#ffd45a}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 27</small>
+<h1>魔砲相克</h1><small>版 28</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -85,7 +88,9 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 <small>排出率:アルティメットロッド0.1%、ミシックロッド0.5%、残りはスキル。持っている物は限界突破(+0.1%、最大+10%)、上限後は20ptに変換。</small>
 <p><label>CPUレベル <select id="lv"></select></label></p>
 
-<label>詠唱(属性らしいほど強い。長いほど発射は遅い)<input type="text" id="chant" maxlength="60" placeholder="例:紅蓮の焔よ、全てを灼き尽くせ"></label><small id="cinfo"></small>
+<div id="chantbox"><label for="chant">📖 詠唱(呪文)</label>
+<input type="text" id="chant" maxlength="60" placeholder="例:紅蓮の焔よ、全てを灼き尽くせ">
+<ul><li>属性らしい言葉を<b>2つ以上</b>入れる</li><li><b>助詞</b>(の・を・に・よ など)を2つ以上入れて、文にする</li><li><b>読点「、」</b>で区切る</li><li>結びを<b>「尽くせ」「たまえ」「べし」</b>などにすると加点</li><li>同じ言葉の繰り返しは減点。長いほど発射は遅くなる</li></ul></div><small id="cinfo"></small>
 <p><input id="pname" maxlength="12" placeholder="プレイヤー名"></p>
 <p><button id="random">ランダムマッチ</button></p>
 <p><button id="host">部屋を作る</button> <input id="code" inputmode="numeric" maxlength="6" placeholder="部屋番号"> <button id="join">参加する</button></p><p id="net" role="status"></p>
@@ -145,6 +150,7 @@ function judgeChant(text,el){
   const part=(t.match(/[のをにはがとでへよ]/g)||[]).length;
   const stable=words>=2&&part>=2&&part<t.length*.35&&/[、。,!！]/.test(text)&&dup<2;
   if(stable)bonus+=.2;
+  if(words>=2&&/(たまえ|給え|べし|たる|なり|せよ|ざれ|らん|れ、|よ、)/.test(text))bonus+=.08; // 助動詞や命令の結び
   bonus=Math.max(0,bonus-dup*.08);
   return {bonus,delay:Math.min(t.length*.12,5),words,dup,stable};
 }
@@ -247,6 +253,8 @@ function aura(a,b,wa,wb,el,t,p){
 }
 function staff(el,t,kick){
  ctx.save();ctx.translate(kick,kick);ctx.lineCap='round';
+ if(S.rod<15){staffArt(ctx,S.rod,t);ctx.restore();return}
+ if(S.rod===16&&S.blade.boss){bladeArt(ctx,EL[S.blade.els[0]].c,t);ctx.restore();return}
  if(S.rod===18){weissArt(ctx,t);ctx.restore();return}
  if(S.rod===17){const [a,b]=S.dual.els.map(k=>EL[k].c);ctx.shadowBlur=30;
   ctx.strokeStyle=ctx.shadowColor=a;ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(90,800);ctx.lineTo(230,590);ctx.stroke();ctx.beginPath();ctx.arc(245,568,28,0,7);ctx.stroke();
@@ -1020,6 +1028,45 @@ setInterval(()=>$('gu10').disabled=S.pt<1e5||guWait()>0,300);
  m.append($('gbtn'),$('gureset'),$('gfx'));const c=add('button','閉じる');c.className='close';c.onclick=()=>m.hidden=true;
  const open=document.createElement('button');open.innerHTML='🎲<b>ガチャ</b><small>引く種類を選ぶ</small>';open.style.cssText='border-color:#ff5ad0;background:#3d1040';open.onclick=()=>{menu();m.hidden=false};$('menus').append(open);
  setInterval(()=>pt.textContent=`所持 ${S.pt}pt`,300)}
+function grad(x,x0,x1,cols){const G=x.createLinearGradient(x0,0,x1,0);cols.forEach((c,i)=>G.addColorStop(i/(cols.length-1),c));return G}
+function poly(x,f,p){x.fillStyle=f;x.beginPath();p.forEach(q=>x.lineTo(...q));x.closePath();x.fill()}
+function gem(x,px,py,r,c){const G=x.createRadialGradient(px-r*.35,py-r*.35,1,px,py,r);G.addColorStop(0,'#fff');G.addColorStop(.35,c);G.addColorStop(1,'#100820');
+ x.shadowColor=c;x.shadowBlur=30;x.fillStyle=G;x.beginPath();x.arc(px,py,r,0,7);x.fill();x.shadowBlur=0}
+// 杖:先端を原点にして、下へ柄を伸ばす
+function staffArt(x,i,t){
+ const gold=['#6b4a10','#ffe9a0','#b8841c'],silver=['#556','#fff','#778'],wood=['#2e1a0c','#a8743f','#3a2210'],boss=i>8?EL[RODS[i][4]||'light'].c:'';
+ const shaft=[wood,['#b03a6e','#ffc0dc','#c0487e'],['#1d4f80','#a8dcff','#24608f'],['#241040','#9a6ad0','#1c0c34'],gold,['#123026','#5f9c80','#0e241c'],silver,['#3a0830','#ff8ae0','#28041f'],['#fff3b0','#fff','#e0a020']][i]||['#111','#667','#0a0a12'];
+ x.translate(440,598);x.rotate(-.7);
+ poly(x,grad(x,-13,13,shaft),[[-10,10],[10,10],[14,270],[-14,270]]);
+ if(i<1||i===5){x.strokeStyle='#1a0e0699';x.lineWidth=2;for(let k=0;k<7;k++){x.beginPath();x.moveTo(-6+(k%3)*6,30+k*32);x.quadraticCurveTo(8-(k%2)*16,50+k*32,-3+(k%3)*3,70+k*32);x.stroke()}}
+ for(let k=0;k<6;k++)poly(x,i<2?'#3b2415':'#2a1420',[[-14,150+k*14],[14,142+k*14],[14,149+k*14],[-14,157+k*14]]);
+ for(const y of [14,135,240])poly(x,grad(x,-17,17,i<3?silver:gold),[[-17,y],[17,y],[15,y+11],[-15,y+11]]);
+ const c=boss||['#7dff9a','#ff7eb6','#5db7ff','#c58bff','#ffc43d','#4fd6a0','#bfe8ff','#ff4fd8','#fff27a'][i];
+ const G=grad(x,-60,60,i<1?wood:i<4||i===5?silver:gold);x.strokeStyle=G;x.shadowColor=c;x.lineWidth=9;
+ if(i===0){for(const [a,b,d,e] of [[-45,-10,-30,-70],[45,-20,22,-68],[18,10,44,-44]]){x.beginPath();x.moveTo(0,12);x.quadraticCurveTo(a,b,d,e);x.stroke()}gem(x,0,-28,13,c);x.fillStyle='#6cc46c';leaf(x,-34,-74,13,-.7);leaf(x,27,-72,11,.7)}
+ else if(i===1){const p=[];for(let k=0;k<10;k++){const r=k%2?18:42,a=k*.628;p.push([Math.sin(a)*r,-30-Math.cos(a)*r])}poly(x,grad(x,-40,40,['#ff5fa2','#fff0a0','#ff5fa2']),p);gem(x,0,-30,9,c)}
+ else{
+  // 先端の飾り:ランクが上がるほど豪華になる
+  if(i>=3){x.beginPath();x.arc(0,-34,40,.35,2.79);x.stroke()}
+  if(i===4||i===6||i===8)for(const d of [-1,1])for(let k=0;k<4;k++)poly(x,grad(x,-90,90,i===4?gold:silver),[[d*26,-20-k*13],[d*(98-k*11),-72-k*20],[d*(52-k*4),-24-k*16]]);
+  if(i>8)for(const d of [-1,1])poly(x,grad(x,-60,60,['#14101c','#888','#14101c']),[[d*12,8],[d*58,-32],[d*40,-108],[d*34,-48]]);
+  poly(x,grad(x,-26,26,['#fff',c,'#100820']),[[0,-98-i*2],[22,-40],[0,-2],[-22,-40]]);gem(x,0,-40,17,c);
+  if(i===2){poly(x,'#fff6d8',[[16,20],[58,44],[46,66],[8,40]]);x.fillStyle='#d22';x.font='bold 15px sans-serif';x.fillText('SALE',20,48)}
+  if(i===7)for(const d of [-1,1])for(const [a,h] of [[26,66],[46,42]])poly(x,grad(x,-50,50,['#fff',c,'#40063a']),[[d*a,-h-36],[d*(a+12),-h],[d*a,0],[d*(a-10),-h]]);
+  x.shadowColor=c;x.shadowBlur=20;x.strokeStyle=c;x.lineWidth=3;
+  if(i>=5)for(let k=0;k<(i>=8?3:i>=6?2:1);k++){x.beginPath();x.ellipse(0,-45,56+k*16,17+k*7,t*(k%2?-1:1)+k,0,7);x.stroke()}
+  if(i===5){x.fillStyle=c;x.font='18px serif';for(let k=0;k<5;k++){const a=t+k*1.26;x.fillText('ᚠᚱᚲᛉᛟ'[k],Math.cos(a)*68-7,-45+Math.sin(a)*44)}}
+  if(i===8){x.lineWidth=2;for(let k=0;k<16;k++){const a=k*.393+t*.6;x.beginPath();x.moveTo(Math.cos(a)*55,-42+Math.sin(a)*55);x.lineTo(Math.cos(a)*(82+k%2*26),-42+Math.sin(a)*(82+k%2*26));x.stroke()}}
+ }
+ x.fillStyle=c;for(let k=0;k<3+Math.min(i,8);k++){const u=(t*.5+k*.23)%1;x.globalAlpha=1-u;x.beginPath();x.arc(Math.sin(k*4+t*2)*48,-30-u*95,3,0,7);x.fill()}x.globalAlpha=1;
+}
+function bladeArt(x,c,t){
+ x.translate(500,690);x.rotate(-.55);x.shadowColor=c;x.shadowBlur=30+Math.sin(t*6)*10;
+ poly(x,grad(x,-30,30,['#445','#fff','#99a','#334']),[[0,-300],[30,-245],[22,-15],[-22,-15],[-30,-245]]);
+ poly(x,c,[[0,-270],[7,-225],[3,-30],[-3,-30],[-7,-225]]);x.shadowBlur=0;
+ const gold=grad(x,-80,80,['#6b4a10','#ffe9a0','#b8841c']);poly(x,gold,[[-82,-48],[-30,-20],[0,-32],[30,-20],[82,-48],[62,4],[20,12],[-20,12],[-62,4]]);
+ poly(x,grad(x,-12,12,['#1c0c14','#6a3550','#1c0c14']),[[-11,10],[11,10],[10,95],[-10,95]]);gem(x,0,-10,13,c);gem(x,0,104,12,c);
+}
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
