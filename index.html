@@ -71,7 +71,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 24</small>
+<h1>魔砲相克</h1><small>版 25</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -280,7 +280,7 @@ function startGame(foeData,boss,ghost){
  if(boss){const list=boss[2].split(' ').map(x=>x.split(':'));g.boss={name:boss[0],i:BOSSES.findIndex(x=>x[1]===boss[1]),list,bag:[],next:4};
   cpu.power=adv(foe,mine)*(cpuBase(g.lv)*1.25+1.5);cpu.delay=2;g.cpuBurn=false;
   $('info').textContent=`ボス戦 ${boss[0]}(${EL[foe].n}) / あなた ${EL[mine].n}・${RODS[S.rod][0]}`}
- swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();g.cap=false;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
+ swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();g.cap=false;if(!foeData&&!ghost)g.cpu.power*=.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
@@ -969,8 +969,11 @@ function restore(){
  for(const id of ['els','vows','chant'])for(const e of ['click','change','input'])$(id).addEventListener(e,keep);
 }
 // バックアップ(端末のファイルに書き出して、読み込めるようにする)
-$('bexp').onclick=()=>{keep();const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify({mk:S,ghosts:ghosts()})],{type:'application/json'}));a.download='magic_beam_save.json';document.body.append(a);a.click();a.remove()};
+$('bexp').onclick=async()=>{keep();
+ const file=new File([JSON.stringify({mk:S,ghosts:ghosts()})],'magic_beam_save.json',{type:'application/json'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(file);a.download='magic_beam_save.json';document.body.append(a);a.click();a.remove();$('net').textContent='「ファイル」アプリのダウンロードを確認してください'};
 $('bimp').onchange=async()=>{
  const f=$('bimp').files[0];if(!f)return;
  try{ // 他人から受け取ったファイルでも悪さができないように、文字を掃除する
@@ -982,7 +985,7 @@ $('bimp').onchange=async()=>{
 restore();
 // Lv.300以上のCPUは毎回撃ち方が変わる。撃つまでは結界があるので、先に押し切れない
 function cpuStyle(){
- const [name,delay,mul,line]=[['速攻',0,1,''],['通常',1+rnd(1),1.1,''],['詠唱',2.5+rnd(1.5),1.25,'「万象を統べる力よ、我が杖に集え」'],['遅発の縛り',3.5,1.4,'']][rnd(4)|0];
+ const [name,delay,mul,line]=[['速攻',0,1,''],['通常',1+rnd(1),1,''],['詠唱',2.5+rnd(1.5),1.1,'「万象を統べる力よ、我が杖に集え」'],['遅発の縛り',3.5,1.2,'']][rnd(4)|0];
  g.cpu.delay=delay;g.cpu.power*=mul;g.cap=delay>0;
  $('info').textContent+=` | 敵の型:${name}`;say(`敵の型:${name}${line}`);
 }
@@ -1005,8 +1008,8 @@ function trace(e){
  // 指が速くても抜けないように、前の位置との間も調べる
  const [px,py]=g.sw,vx=x-px,vy=y-py,l=vx*vx+vy*vy||1;g.sw=[x,y];
  m.p.forEach(([a,b],i)=>{const u=px===null?1:Math.max(0,Math.min(1,((a-px)*vx+(b-py)*vy)/l));if(Math.hypot(a-(px===null?x:px+vx*u),b-(px===null?y:py+vy*u))<55)m.hit.add(i)});
- if(m.hit.size<9)return;
- m.done=g.t;g.combo++;g.me.boost=Math.min(g.v.vTired?.45:.9,g.me.boost+.55);g.msg='斬!';g.msgT=.6;g.shake=18;tone(1500,.15,'sawtooth',.15,200);
+ if(m.hit.size<9||!e.isTrusted||g.t-(g.cutAt||0)<.45)return;g.cutAt=g.t;
+ m.done=g.t;g.combo++;g.me.boost=Math.min(g.v.vTired?.35:.7,g.me.boost+.55);g.msg='斬!';g.msgT=.6;g.shake=18;tone(1500,.15,'sawtooth',.15,200);
  spark(...m.p[5],'#fff',30,500);
  if(g.gold&&S.pt>=50){S.pt-=50;g.me.boost=Math.min(2,g.me.boost+.2);save()}
 }
