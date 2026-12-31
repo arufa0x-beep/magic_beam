@@ -71,7 +71,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 21</small>
+<h1>魔砲相克</h1><small>版 22</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -279,7 +279,7 @@ function startGame(foeData,boss,ghost){
  if(boss){const list=boss[2].split(' ').map(x=>x.split(':'));g.boss={name:boss[0],i:BOSSES.findIndex(x=>x[1]===boss[1]),list,bag:[],next:4};
   cpu.power=adv(foe,mine)*(cpuBase(g.lv)*1.25+1.5);cpu.delay=2;g.cpuBurn=false;
   $('info').textContent=`ボス戦 ${boss[0]}(${EL[foe].n}) / あなた ${EL[mine].n}・${RODS[S.rod][0]}`}
- swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();
+ swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();if(!foeData&&!ghost&&g.lv>=300)g.cpu.delay=0;
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
@@ -492,7 +492,7 @@ $('g1').onclick=()=>pull(1);$('g10').onclick=()=>pull(10);
 const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,Math.min(l,100)-20)*.1+Math.max(0,l-100)*.008;
 function metaStart(foe){
  const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
- g.me.power*=S.rod>=15?((u=>u.legend||u.els.includes(g.me.el)?u.m:1+(u.m-1)*.4)(S.rod===15?S.custom:S.rod===16?S.blade:S.rod===18?S.weiss:S.dual)):RODS[S.rod][4]===g.me.el?2.5:RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
+ g.me.power*=S.rod>=15?((u=>S.rod>=17||u.els.includes(g.me.el)?u.m:1)(S.rod===15?S.custom:S.rod===16?S.blade:S.rod===18?S.weiss:S.dual)):RODS[S.rod][4]?(RODS[S.rod][4]===g.me.el?2.5:1):RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
  if(S.eq.includes('rechant')&&!g.v.vNoSkill&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
  if(cv2==='slow'){g.cpu.delay+=3;g.cpu.power+=.25}
@@ -640,7 +640,7 @@ function useUR(k,b){
 }
 function rewind(){
  const t=g.t;Object.assign(g,{x:.5,t0:t,fired:0,shot:null,b:{},one:0,gold:0,zan:0,rain:0,wall:0,scale:1,flash:0,guard:0,mute:0,hurt:0,weak:0,next:t+8});
- g.me.boost=0;g.me.delay=t+g.d0;if(!net)g.cpu.delay=t+1.5;for(const k in g.cd)g.cd[k].at=0;g.shake=40;
+ g.me.boost=0;g.me.delay=t+g.d0;if(!net)g.cpu.delay=g.lv>=300?t:t+1.5;for(const k in g.cd)g.cd[k].at=0;g.shake=40;
 }
 function release(){
  const h=g.hold;if(!h||!h.start)return;const r=Math.min(1,(g.t-h.start)/4);
