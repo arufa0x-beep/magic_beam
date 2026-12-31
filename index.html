@@ -71,7 +71,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 25</small>
+<h1>魔砲相克</h1><small>版 26</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -280,7 +280,7 @@ function startGame(foeData,boss,ghost){
  if(boss){const list=boss[2].split(' ').map(x=>x.split(':'));g.boss={name:boss[0],i:BOSSES.findIndex(x=>x[1]===boss[1]),list,bag:[],next:4};
   cpu.power=adv(foe,mine)*(cpuBase(g.lv)*1.25+1.5);cpu.delay=2;g.cpuBurn=false;
   $('info').textContent=`ボス戦 ${boss[0]}(${EL[foe].n}) / あなた ${EL[mine].n}・${RODS[S.rod][0]}`}
- swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();g.cap=false;if(!foeData&&!ghost)g.cpu.power*=.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
+ swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();g.cap=false;if(!foeData&&!ghost)g.cpu.power*=g.lv>=300?.55:.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
@@ -322,7 +322,7 @@ function loop(now){
  if(p0&&!g.fired){g.fired=t;tone(100,.7,'sawtooth',.2,900);g.shake=20}
  const [pp,qq]=metaStep(p,q),move=(pp-qq)*.05*dt/Math.max(1,(pp+qq)/7);
  if(!net||net.host){let m=t<g.guard||t<g.wall?Math.max(0,move):move;if(t<g.bguard)m=Math.min(0,m);if(net&&g.foeGuard)m=Math.min(0,m);g.x=Math.max(0,Math.min(1,g.x+m))}
- if(g.cap&&t<g.cpu.delay)g.x=Math.min(g.x,.7);
+ if(g.cap&&t<g.cpu.delay)g.x=Math.min(g.x,.92);
  if(net&&now-(g.sent||0)>80){g.sent=now;send({p:pp,weiss:!!(g.weiss&&!g.ate),x:g.x,guard:t<g.guard||t<g.wall})}
 
  ctx.save();ctx.translate(rnd(g.shake)-g.shake/2,rnd(g.shake)-g.shake/2);g.shake*=.88;
@@ -985,7 +985,7 @@ $('bimp').onchange=async()=>{
 restore();
 // Lv.300以上のCPUは毎回撃ち方が変わる。撃つまでは結界があるので、先に押し切れない
 function cpuStyle(){
- const [name,delay,mul,line]=[['速攻',0,1,''],['通常',1+rnd(1),1,''],['詠唱',2.5+rnd(1.5),1.1,'「万象を統べる力よ、我が杖に集え」'],['遅発の縛り',3.5,1.2,'']][rnd(4)|0];
+ const [name,delay,mul,line]=[['速攻',0,1,''],['通常',1+rnd(1),1,''],['詠唱',2.5+rnd(1.5),1.1,'「万象を統べる力よ、我が杖に集え」'],['遅発の縛り',2.2,1.05,'']][rnd(4)|0];
  g.cpu.delay=delay;g.cpu.power*=mul;g.cap=delay>0;
  $('info').textContent+=` | 敵の型:${name}`;say(`敵の型:${name}${line}`);
 }
