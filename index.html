@@ -74,7 +74,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 28</small>
+<h1>魔砲相克</h1><small>版 32</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -97,7 +97,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 <button id="start">対戦を始める</button>
 </section>
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
-<section id="result" hidden><h2 id="verdict"></h2><button id="again">もう一度</button><div id="ad"><!-- admax -->
+<section id="result" hidden><h2 id="verdict"></h2><button id="next" hidden></button> <button id="again">もう一度</button><div id="ad"><!-- admax -->
 <script src="https://adm.shinobi.jp/s/df4e4032cbcbc8c3ca3a6b9ec73861ec"></script>
 <!-- admax --></div></section>
 </main><div id="gacha" hidden></div>
@@ -177,7 +177,7 @@ for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforee
 const adv=(a,b)=>EL[a].beats===b||(b==='ice'&&['fire','light','dark'].includes(a))?1.3:a==='ice'&&['water','wood'].includes(b)?1.15:1;
 const locked=()=>{try{return Math.max(0,Math.ceil((localStorage.getItem('banUntil')-Date.now())/1000))||0}catch(e){return 0}};
 setInterval(()=>{const s=locked();$('start').disabled=$('again').disabled=s>0;$('start').textContent=s?`縛り中(あと${s}秒)`:'対戦を始める';$('again').textContent=s?`あと${s}秒`:'もう一度'},250);
-function show(id){if(id==='result'){$('ad').style.pointerEvents='none';setTimeout(()=>$('ad').style.pointerEvents='',2000)}document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
+function show(id){$('next').hidden=true;if(id==='result'){$('ad').style.pointerEvents='none';setTimeout(()=>$('ad').style.pointerEvents='',2000)}document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
 
 let ac;
 function tone(f,d=.12,type='triangle',vol=.15,to=f){
@@ -288,7 +288,7 @@ function startGame(foeData,boss,ghost){
  if(boss){const list=boss[2].split(' ').map(x=>x.split(':'));g.boss={name:boss[0],i:BOSSES.findIndex(x=>x[1]===boss[1]),list,bag:[],next:4};
   cpu.power=adv(foe,mine)*(cpuBase(g.lv)*1.25+1.5);cpu.delay=2;g.cpuBurn=false;
   $('info').textContent=`ボス戦 ${boss[0]}(${EL[foe].n}) / あなた ${EL[mine].n}・${RODS[S.rod][0]}`}
- swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();g.cap=false;if(!foeData&&!ghost)g.cpu.power*=g.lv>=300?.55:.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
+ swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();crestSetup(foeData,ghost);sealSetup(foeData,ghost);g.cap=false;if(!foeData&&!ghost)g.cpu.power*=g.lv>=300?.55:.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
@@ -304,7 +304,7 @@ function tap(){
   g.combo=ok?g.combo+1:0;g.msg=ok?'見事':'乱れた';
   g.me.boost=Math.max(-.5,Math.min(.9,g.me.boost+(ok?.18:-.25)));
   if(!ok){tone(110,.2,'sawtooth');g.msgT=.5;return}
- }else{g.combo++;g.msg='';g.me.boost=Math.min(g.gold?2:g.v.vTired?.35:.7,g.me.boost+.09)}
+ }else{g.combo++;g.msg='';g.me.boost=Math.min(g.gold?2:(g.v.vTired?.35:.7)+(g.grip||0),g.me.boost+.09)}
  if(g.gold&&S.pt>=50){S.pt-=50;g.me.boost=Math.min(2,g.me.boost+.12);g.combo+=4;g.msg=`-50pt (残り${S.pt})`;save()}
  g.msgT=.5;g.shake=6+Math.min(g.combo,30)/3;
  const f=220*2**(Math.min(g.combo,36)/18);tone(f,.1,'square',.1,f*2);tone(90,.15,'sine',.3,40);
@@ -349,7 +349,7 @@ function loop(now){
   spark(...C,EL[rnd(1)<.5?me.el:cpu.el].c,3,300)}
  g.fx=g.fx.filter(f=>(f.l-=dt)>0);
  for(const f of g.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;ctx.fillStyle=f.c;ctx.fillRect(f.x,f.y,5,5)}
- staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);legendDraw(t);fxDraw(t);
+ staff(me.el,t,p?rnd(4):0);metaDraw(dt);ultraDraw(t,dt);swordDraw(t);legendDraw(t);crestDraw(t);fxDraw(t);
  if(g.chant){
   if(!p0)text([...g.chant].slice(0,Math.ceil(t/Math.max(me.delay-.5,.5)*[...g.chant].length)).join(''),140,38,EL[me.el].c);
   else if(t-g.fired<1.8)text(g.chant,420,52,EL[me.el].c)}
@@ -502,7 +502,7 @@ $('g1').onclick=()=>pull(1);$('g10').onclick=()=>pull(10);
 
 const cpuBase=l=>.6+Math.min(l,20)*.14+Math.max(0,Math.min(l,100)-20)*.1+Math.max(0,l-100)*.008;
 function metaStart(foe){
- const lv=+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
+ const lv=rushLv||+$('lv').value;Object.assign(g,{lv,mute:0,guard:0,weak:0,drain:0,surge:0,seal:0,hurt:0,extra:0,again:0,cd:{},shot:null,next:6,say:'',sayT:0});
  g.me.power*=S.rod>=15?((u=>S.rod>=17||u.els.includes(g.me.el)?u.m:1)(S.rod===15?S.custom:S.rod===16?S.blade:S.rod===18?S.weiss:S.dual)):RODS[S.rod][4]?(RODS[S.rod][4]===g.me.el?2.5:1):RODS[S.rod][1];g.me.power*=lim('r'+S.rod);g.cpu.power=adv(g.cpu.el,g.me.el)*(cpuBase(lv)+rnd(.15));g.b={};
  if(S.rod!==18&&S.eq.includes('rechant')&&!g.v.vNoSkill&&g.chant){const c=[...g.chant],h=Math.ceil(c.length/2);g.rest=c.slice(h).join('');g.chant=c.slice(0,h).join('');g.me.delay-=judgeChant(c.join(''),g.me.el).delay/2}else g.rest='';
  const v=g.v,cv2=!foe&&g.lv>=3?(rnd(1)<.5?'slow':'burn'):'';
@@ -595,10 +595,11 @@ function metaEnd(win){
  if(win&&!g.foe&&g.lv>=250&&Math.random()<.1){const kinds=['x','big','short',...(g.lv>=350?['twin']:[]),...(g.lv>=450?['scythe']:[])];S.bps=[...(S.bps||Array(S.bp||0).fill('x')),kinds[rnd(kinds.length)|0]];S.bp=S.bps.length;cheer('合体武器の設計図を手に入れた!')}
  if(win&&g.boss&&g.boss.name===FINAL&&!S.fusion){S.fusion=1;cheer('合成が解放された!(杖の保管場所へ)')}
  if(win&&!g.foe&&!g.boss&&g.lv>=500&&Math.random()<.15){$('again').hidden=true;$('verdict').textContent+=` ⚠ ${FINAL} が現れた…`;setTimeout(()=>startGame(null,[FINAL,'dark',BOSSES[4][2]]),3000)}
- if(win&&g.boss)cheer(`ボス「${g.boss.name}」を討伐した!`);else if(win&&!g.foe&&g.lv===S.max)cheer(`CPU Lv.${g.lv} を倒した!`);
+ if(g.rushF)rushEnd(win);
+ if(win&&g.boss&&!g.rushF)cheer(`ボス「${g.boss.name}」を討伐した!`);else if(win&&!g.foe&&g.lv===S.max)cheer(`CPU Lv.${g.lv} を倒した!`);
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<500)S.max++;
  let extra='';
- if(g.boss&&win){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
+ if(g.boss&&win&&!g.rushF){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
   if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15+passive('bossdrop'))extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15+passive('bossdrop')){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dupW('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
  save();menu();$('verdict').textContent+=` +${get}pt`+(S.streak>1?` (${S.streak}連勝 +${chain})`:'')+(!win&&g.v.vAllIn?' 全賭け -300pt':'')+extra;
  $('again').hidden=false;
@@ -987,14 +988,13 @@ $('bexp').onclick=async()=>{keep();
  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');
  a.href=URL.createObjectURL(file);a.download='magic_beam_save.json';document.body.append(a);a.click();a.remove();$('net').textContent='「ファイル」アプリのダウンロードを確認してください'};
-$('bimp').onchange=async()=>{
- const f=$('bimp').files[0];if(!f)return;
- try{ // 他人から受け取ったファイルでも悪さができないように、文字を掃除する
-  const d=JSON.parse(await f.text(),(k,v)=>typeof v!=='string'?v:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>&"'`]/g,''));
-  if(typeof d?.mk?.pt!=='number')throw 0;
-  localStorage.setItem('mk',JSON.stringify(d.mk));if(Array.isArray(d.ghosts))putGhosts(d.ghosts);location.reload();
- }catch(e){$('net').textContent='読み込めませんでした。書き出したファイルを選んでください'}
-};
+function loadData(text){
+ const d=JSON.parse(text,(k,v)=>typeof v!=='string'?v:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:v.replace(/[<>&"'`]/g,''));
+ if(typeof d?.mk?.pt!=='number')throw 0;
+ localStorage.setItem('mk',JSON.stringify(d.mk));if(Array.isArray(d.ghosts))putGhosts(d.ghosts);location.reload();
+}
+$('bimp').onchange=async()=>{const f=$('bimp').files[0];if(!f)return;
+ try{loadData(await f.text())}catch(e){$('net').textContent='読み込めませんでした。書き出したファイルを選んでください'}};
 restore();
 // Lv.300以上のCPUは毎回撃ち方が変わる。撃つまでは結界があるので、先に押し切れない
 function cpuStyle(){
@@ -1067,6 +1067,71 @@ function bladeArt(x,c,t){
  const gold=grad(x,-80,80,['#6b4a10','#ffe9a0','#b8841c']);poly(x,gold,[[-82,-48],[-30,-20],[0,-32],[30,-20],[82,-48],[62,4],[20,12],[-20,12],[-62,4]]);
  poly(x,grad(x,-12,12,['#1c0c14','#6a3550','#1c0c14']),[[-11,10],[11,10],[10,95],[-10,95]]);gem(x,0,-10,13,c);gem(x,0,104,12,c);
 }
+// ボスラッシュと刻印
+let rushLv=0;
+const CREST=[['守護','⛨','敵の妨害(弱体化・呪言)を1回だけ無効','門番を越えし者'],['先駆','➶','詠唱と遅発の時間が半分','疾風の詠唱者'],['王者','♛','威力+8%','王を討つ者'],
+['刻時','⌛','オフラインの敵の撃ち始めが0.5秒遅れる','時を従える者'],['剛腕','✊','連打の上乗せの上限アップ','不屈の連撃手'],['覇者','✹','威力+15%','百戦の覇者']];
+function startRush(f){
+ const boss=BOSSES[(f-1)%BOSSES.length];leave();rushLv=Math.min(450,15+f*8);startGame(null,boss);rushLv=0;
+ if(!g||g.done)return;g.rushF=f;$('info').textContent+=` | ボスラッシュ ${f}階`;say(`第${f}階層 ${boss[0]}`);
+}
+function rushEnd(win){
+ const f=g.rushF;let msg=win?` ${f}階を突破!`:` ${f}階で敗退`;
+ if(win&&f>(S.rushBest||0)){S.rushBest=f;
+  if(f%5===0){const pt=f*400;S.pt+=pt;msg+=` 階層報酬+${pt}pt`;const c=CREST[f/5-1];
+   if(c){S.crest=f/5-1;cheer(`ボスラッシュ${f}階を突破し「${c[0]}の刻印」と称号「${c[3]}」を獲得した!`)}}}
+ if(win&&f>=30&&f%5===0){const n=f>=50?2:1;S.keys=(S.keys||0)+n;msg+=` 覇者の鍵+${n}`}
+ $('verdict').textContent+=msg;save();menu();
+ if(win){const b=$('next');b.hidden=false;b.textContent=`${f+1}階へ進む`;b.onclick=()=>startRush(f+1)}
+}
+const crestCount=()=>Math.min(CREST.length,(S.rushBest||0)/5|0);
+// 覇紋:開けるたびに効果と数値が変わる
+const RARE=[['N',55,1,1],['R',28,1,1.5],['SR',12,2,1.6],['SSR',4,3,1.8],['UR',1,3,2.5]];
+const OPT={pow:['威力',2,'%'],grip:['連打上限',4,'%'],haste:['詠唱短縮',6,'%'],slow:['敵の発射遅れ',.1,'秒'],ward:['妨害無効',.5,'回']};
+const sealName=m=>`${RARE[m.r][0]}の覇紋`,sealText=m=>Object.entries(m.o).map(([k,v])=>`${OPT[k][0]}+${v}${OPT[k][2]}`).join(' / ');
+function rollSeal(){
+ let x=rnd(100),r=0;while(x>=RARE[r][1]&&r<4)x-=RARE[r++][1];
+ const [, ,count,mul]=RARE[r],keys=Object.keys(OPT),o={};
+ while(Object.keys(o).length<count){const k=keys[rnd(keys.length)|0],v=OPT[k][1]*mul*(1+rnd(1.5));o[k]=k==='ward'?Math.max(1,Math.round(v)):+v.toFixed(k==='slow'?2:1)}
+ return {r,o,id:Date.now()+''+(rnd(1e6)|0)};
+}
+function chestRows(draw){
+ const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;$('rlist').append(e)};
+ add('h2','覇者の宝箱');add('p',`30階以降、5階ごとに突破するたび鍵がもらえます。鍵 ${S.keys||0}個 / 覇紋は1つ装備・20個まで保管(超えるとレアの低い物から消えます)`);
+ const b=btn('🗝 鍵を1つ使って開ける',false,()=>{if(!S.keys)return;S.keys--;const m=rollSeal();
+  S.seals=[m,...(S.seals||[])];while(S.seals.length>20){let w=-1;S.seals.forEach((a,i)=>{if(a.id!==S.seal&&a!==m&&(w<0||a.r<=S.seals[w].r))w=i});S.seals.splice(w,1)}
+  save();draw();ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r${[0,2,3,7,8][m.r]}">${sealName(m)}<br>${sealText(m)}</b>`])},'rlist');
+ b.disabled=!S.keys;
+ for(const m of [...(S.seals||[])].sort((a,b)=>b.r-a.r))btn(`${sealName(m)}<br><small>${sealText(m)}</small>`,S.seal===m.id,()=>{S.seal=S.seal===m.id?'':m.id;save();draw()},'rlist');
+}
+function sealSetup(foe,ghost){
+ const m=(S.seals||[]).find(a=>a.id===S.seal);if(!m)return;const o=m.o;
+ if(o.pow)g.me.power*=1+o.pow/100;if(o.grip)g.grip+=.7*o.grip/100;if(o.haste)g.me.delay*=Math.max(.5,1-o.haste/100);
+ if(o.slow&&!foe&&!ghost)g.cpu.delay+=o.slow;g.wards=o.ward||0;
+ $('info').textContent+=` | ${sealName(m)}`;
+}
+function crestSetup(foe,ghost){
+ const i=S.crest??-1;Object.assign(g,{crest:i>=0&&i<crestCount()?i:-1,ward:0,wards:0,grip:0,rushF:0});const c=g.crest;if(c<0)return;
+ if(c===0)g.ward=1;if(c===1)g.me.delay*=.5;if(c===2)g.me.power*=1.08;if(c===3&&!foe&&!ghost)g.cpu.delay+=.5;if(c===4)g.grip=.2;if(c===5)g.me.power*=1.15;
+ $('info').textContent+=` | 称号:${CREST[c][3]}`;
+}
+function crestDraw(t){
+ if(g.wards&&(g.hurt>t||g.mute>t)){g.wards--;g.hurt=g.mute=0;say('覇紋が妨害を打ち消した!')}
+ const c=g.crest;if(c<0)return;
+ if(g.ward&&(g.hurt>t||g.mute>t)){g.ward=0;g.hurt=g.mute=0;say('守護の刻印が妨害を打ち消した!')}
+ ctx.save();ctx.shadowColor=ctx.fillStyle=ctx.strokeStyle=`hsl(${c*60+40} 100% 65%)`;ctx.shadowBlur=25;ctx.lineWidth=3;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.translate(90,600);ctx.rotate(Math.sin(t)*.15);ctx.beginPath();ctx.arc(0,0,42,0,7);ctx.stroke();ctx.font='46px serif';ctx.fillText(CREST[c][1],0,2);
+ for(let k=0;k<=c;k++){const a=t+k*6.283/(c+1);ctx.beginPath();ctx.arc(Math.cos(a)*56,Math.sin(a)*56,5,0,7);ctx.fill()}ctx.restore();
+}
+{const m=document.createElement('div');m.id='mrush';m.className='modal';m.hidden=true;document.body.append(m);
+ const open=document.createElement('button');open.innerHTML='👑<b>ボスラッシュ</b><small>階層を登る</small>';open.style.cssText='border-color:#ffd45a;background:#4a2a08';$('menus').append(open);
+ const draw=()=>{m.innerHTML='<h2>ボスラッシュ</h2><p>勝つと次の階へ。5階ごとに報酬(初回のみ)。30階まで刻印と称号がもらえます</p><div id="rlist"></div><button class="close">閉じる</button>';
+  const best=S.rushBest||0;m.querySelector('.close').onclick=()=>m.hidden=true;
+  // 5階ごとの区切りから再開できる
+  for(const f of new Set([1,...(best>=30?[26]:[]),best-best%5+1]))btn(`${f}階から挑戦`,false,()=>{if(locked())return;m.hidden=true;startRush(f)},'rlist');
+  const p=document.createElement('p');p.textContent=`最高到達 ${best}階 / 刻印(1つ装備)`;$('rlist').append(p);
+  CREST.forEach((c,i)=>{const own=i<crestCount(),b=btn(own?`${c[1]} ${c[0]}の刻印<br><small>${c[2]}</small>`:`🔒 ${(i+1)*5}階で解放`,S.crest===i,()=>{S.crest=S.crest===i?-1:i;save();draw()},'rlist');b.disabled=!own});chestRows(draw)};
+ open.onclick=()=>{draw();m.hidden=false}}
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
