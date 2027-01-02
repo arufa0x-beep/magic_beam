@@ -82,7 +82,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 35</small>
+<h1>魔砲相克</h1><small>版 36</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -102,6 +102,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 <p><input id="pname" maxlength="12" placeholder="プレイヤー名"></p>
 <p><button id="random">ランダムマッチ</button></p>
 <p><button id="host">部屋を作る</button> <input id="code" inputmode="numeric" maxlength="6" placeholder="部屋番号"> <button id="join">参加する</button></p><p id="net" role="status"></p>
+<p><label style="display:inline">ステージ <select id="stage"><option value="-1">ランダム</option></select></label></p>
 <button id="start">対戦を始める</button>
 </section>
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
@@ -296,7 +297,7 @@ function startGame(foeData,boss,ghost){
  if(boss){const list=boss[2].split(' ').map(x=>x.split(':'));g.boss={name:boss[0],i:BOSSES.findIndex(x=>x[1]===boss[1]),list,bag:[],next:4};
   cpu.power=adv(foe,mine)*(cpuBase(g.lv)*1.25+1.5);cpu.delay=2;g.cpuBurn=false;
   $('info').textContent=`ボス戦 ${boss[0]}(${EL[foe].n}) / あなた ${EL[mine].n}・${RODS[S.rod][0]}`}
- swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();crestSetup(foeData,ghost);sealSetup(foeData,ghost);g.cap=false;if(!foeData&&!ghost)g.cpu.power*=g.lv>=300?.55:.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
+ swordSetup(foeData,boss,ghost);dualSetup(foeData,ghost);weissSetup();const pick=+$('stage').value;g.stage=pick<0?rnd(STAGE.length)|0:pick;say(`ステージ:${STAGE[g.stage][0]}`);crestSetup(foeData,ghost);sealSetup(foeData,ghost);g.cap=false;if(!foeData&&!ghost)g.cpu.power*=g.lv>=300?.55:.8;if(!foeData&&!ghost&&g.lv>=300)cpuStyle();
  show('battle');requestAnimationFrame(loop);
 }
 function tap(){
@@ -344,9 +345,9 @@ function loop(now){
  if(net&&now-(g.sent||0)>80){g.sent=now;send({p:pp,weiss:!!(g.weiss&&!g.ate),x:g.x,guard:t<g.guard||t<g.wall})}
 
  ctx.save();ctx.translate(rnd(g.shake)-g.shake/2,rnd(g.shake)-g.shake/2);g.shake*=.88;
- ctx.drawImage(bg,0,0);
+ ctx.drawImage(stageImg(g.stage||0),0,0);
  if(v.blind||t<g.veil){ctx.fillStyle='#000b';ctx.fillRect(-20,-20,760,800)}
- for(const x of [60,660]){ctx.fillStyle='#ffa23c';ctx.shadowColor='#ff7a1a';ctx.shadowBlur=30;ctx.beginPath();ctx.arc(x,195,8+rnd(5),0,7);ctx.fill()}ctx.shadowBlur=0;
+ stageGlow(g.stage||0,t);
  const A=[440,598],B=[360,235],at=u=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u],w=u=>46-32*u;
  circle(360,235,95,cpu.el,-t*(q?1:4));
  circle(440,598,p?120:80,me.el,t*(p?1.5:4),.45);
@@ -1185,6 +1186,40 @@ function loginCheck(){
    const b=btn(`${text} ${have}/${need}<br><small>${got?'受け取り済み':`+${pt}pt`}</small>`,false,()=>{d.got.push(k);S.pt+=pt;if(d.got.length===3)S.keys=(S.keys||0)+1;save();menu();draw(news)},'mlist');b.disabled=got||have<need;b.style.width='100%'})};
  open.onclick=()=>{draw(loginCheck());m.hidden=false};
  const first=loginCheck();if(first){draw(first);m.hidden=false;menu()}}
+// ステージ [名前, 空の上下, 床の上下, 目印の色]
+const STAGE=[['闘技場'],['灼熱の火山','#1a0505','#a32a08','#3a1208','#120402','#ff6a1a'],['凍てつく氷原','#0a1a3a','#7fb8e0','#cfe8ff','#4a7090','#9ff4ff'],['深緑の森','#04180c','#2f6b3a','#2c3f1c','#0c1808','#a8ff60'],
+['海底神殿','#010b24','#0a5a80','#1c5a60','#04202a','#40f0e0'],['天空の星界','#05021a','#3a2a7a','#6a5aa8','#1a1040','#fff2a0'],['魔王城','#0c0010','#4a0a4a','#241028','#0a040e','#ff3df0']];
+STAGE.forEach((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=x[0];$('stage').append(o)});
+const stageCache=[];
+function stageImg(i){
+ if(!i)return bg;if(stageCache[i])return stageCache[i];
+ const c=document.createElement('canvas');c.width=720;c.height=760;const x=c.getContext('2d'),[,s0,s1,f0,f1,col]=STAGE[i];
+ const V=(y0,y1,a,b)=>{const G=x.createLinearGradient(0,y0,0,y1);G.addColorStop(0,a);G.addColorStop(1,b);return G};
+ x.fillStyle=V(0,310,s0,s1);x.fillRect(0,0,720,310);x.fillStyle=V(310,760,f0,f1);x.fillRect(0,310,720,450);
+ if(i===1){poly(x,'#240a06',[[0,310],[200,90],[250,120],[300,85],[470,310]]);poly(x,'#3a1008',[[380,310],[560,150],[720,310]]);poly(x,'#ff7a20',[[200,90],[250,120],[300,85],[275,140],[260,230],[235,130]])}
+ if(i===2)for(let k=0;k<9;k++){const px=k*90-20,h=90+(k*53)%130;poly(x,'#bfe4ff',[[px,310],[px+50,310-h],[px+110,310]]);poly(x,'#5d93c0',[[px+50,310-h],[px+110,310],[px+60,310]])}
+ if(i===3)for(let k=0;k<12;k++){const px=(k*131)%720,h=150+(k*37)%110;x.fillStyle='#1c1006';x.fillRect(px-9,310-h/2,18,h/2+10);for(let j=0;j<3;j++)poly(x,`hsl(130 45% ${10+j*6}%)`,[[px-60+j*12,310-h*.35-j*40],[px,310-h*.75-j*45],[px+60-j*12,310-h*.35-j*40]])}
+ if(i===4){poly(x,'#0d3a4a',[[150,120],[360,40],[570,120]]);for(let k=0;k<6;k++){x.fillStyle=V(120,310,'#3a8a90','#0a2a38');x.fillRect(175+k*72,120,28,190)}}
+ if(i===5){for(let k=0;k<160;k++){x.fillStyle='#fff';x.fillRect((k*137)%720,(k*89)%300,k%7?2:4,k%7?2:4)}x.fillStyle='#ffe9b0';x.beginPath();x.arc(570,90,48,0,7);x.fill()}
+ if(i===6){for(const [px,h,w] of [[90,170,70],[200,110,90],[310,240,100],[430,130,90],[540,200,80]]){x.fillStyle='#14061c';x.fillRect(px,310-h,w,h);poly(x,'#14061c',[[px-8,310-h],[px+w/2,250-h],[px+w+8,310-h]])}}
+ x.strokeStyle=col+'55';x.lineWidth=2;
+ for(let k=-8;k<=8;k++){x.beginPath();x.moveTo(360+k*25,310);x.lineTo(360+k*160,760);x.stroke()}
+ for(const r of [90,200,340]){x.beginPath();x.ellipse(360,470,r*1.3,r*.45,0,0,7);x.stroke()}
+ return stageCache[i]=c;
+}
+// 暗闇の上にも描く光る目印。これでステージが分かる
+function stageGlow(i,t){
+ ctx.save();const col=STAGE[i][5]||'#ffa23c';ctx.fillStyle=ctx.strokeStyle=ctx.shadowColor=col;ctx.shadowBlur=18;ctx.lineWidth=4;
+ const dot=(px,py,r)=>{ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill()},line=p=>{ctx.beginPath();p.forEach(q=>ctx.lineTo(...q));ctx.stroke()};
+ if(i===0){for(const px of [60,660])dot(px,195,8+rnd(5));line([[0,232],[180,272],[360,285],[540,272],[720,232]])}
+ if(i===1){line([[200,90],[250,120],[300,85]]);line([[250,120],[260,230],[230,310]]);for(let k=0;k<22;k++)dot((k*97+Math.sin(t+k)*20)%720,700-(t*70+k*47)%650,3);line([[0,560],[90,520],[130,590],[210,640]]);line([[720,500],[620,540],[590,640]])}
+ if(i===2){for(let k=0;k<9;k++){const px=k*90-20,h=90+(k*53)%130;line([[px,310],[px+50,310-h],[px+110,310]])}for(let k=0;k<35;k++)dot((k*113+Math.sin(t+k)*30)%720,(k*71+t*50)%760,2)}
+ if(i===3){for(let k=0;k<12;k++){const px=(k*131)%720,h=150+(k*37)%110;line([[px-40,275-h*.35],[px,230-h*.75],[px+40,275-h*.35]])}for(let k=0;k<24;k++)dot((k*83+Math.sin(t*.7+k)*40)%720,250+(k*59)%330+Math.cos(t+k)*20,3)}
+ if(i===4){line([[150,120],[360,40],[570,120],[150,120]]);for(let k=0;k<6;k++)line([[189+k*72,125],[189+k*72,310]]);ctx.lineWidth=2;for(let k=0;k<20;k++){ctx.beginPath();ctx.arc((k*101)%720,760-(t*60+k*83)%760,4+k%4*3,0,7);ctx.stroke()}}
+ if(i===5){dot(570,90,40);for(let k=0;k<40;k++)dot((k*137)%720,(k*89)%300,1+Math.abs(Math.sin(t*2+k))*2);const u=(t*.35)%1;line([[700-u*800,20+u*180],[760-u*800,8+u*180]])}
+ if(i===6){for(const [px,h,w] of [[90,170,70],[200,110,90],[310,240,100],[430,130,90],[540,200,80]]){line([[px-8,310-h],[px+w/2,250-h],[px+w+8,310-h]]);for(let y=330-h;y<290;y+=45)ctx.fillRect(px+w/2-5,y,10,18)}if(t%4<.15)line([[640,0],[600,90],[630,100],[580,230]])}
+ ctx.restore();
+}
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
