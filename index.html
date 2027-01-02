@@ -76,11 +76,13 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 #chantbox{text-align:left;margin:16px 0;padding:14px;border:3px double #ffd45a;border-radius:12px;background:#241a4a}
 #chantbox label{margin:0;font-size:1.25rem;color:#ffd45a}#chant{font-size:1.15rem;padding:14px;margin:8px 0;background:#0d0a22;border:2px solid #ffd45a}
 #chantbox ul{margin:0;padding-left:1.2em;font-size:.85rem;line-height:1.7}#chantbox b{color:#ffd45a}
+#rlist button{width:47%;margin:4px;padding:12px 6px;vertical-align:top;font-size:1rem;border-width:2px}
+#rlist .go{display:block;width:100%;margin:10px 0;padding:20px;font-size:1.5rem;font-weight:bold;background:#c62f5a;border:3px solid #ffd45a;border-radius:14px;box-shadow:0 4px 0 #0008}
 </style>
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 34</small>
+<h1>魔砲相克</h1><small>版 35</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -103,7 +105,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 <button id="start">対戦を始める</button>
 </section>
 <section id="battle" hidden><p id="info"></p><canvas id="cv" width="720" height="760"></canvas><div id="acts"></div><button id="tap"></button></section>
-<section id="result" hidden><h2 id="verdict"></h2><button id="next" hidden></button> <button id="retry" hidden>すぐもう一戦</button> <button id="again">もう一度</button><div id="ad"><!-- admax -->
+<section id="result" hidden><h2 id="verdict"></h2><button id="next" hidden></button> <button id="retry" hidden>すぐもう一戦</button> <button id="again">メニューに戻る</button><div id="ad"><!-- admax -->
 <script src="https://adm.shinobi.jp/s/df4e4032cbcbc8c3ca3a6b9ec73861ec"></script>
 <!-- admax --></div></section>
 </main><div id="gacha" hidden></div>
@@ -182,7 +184,7 @@ peekPow:['威力看破','自分と相手の威力が見える',-.05],peekVow:['�
 for(const k in VOWS){const [n,d,b]=VOWS[k];$('vows').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="${k}"> ${n}:${d}${b?`(威力${b>0?'+':''}${Math.round(b*100)}%)`:''}</label>`)}
 const adv=(a,b)=>EL[a].beats===b||(b==='ice'&&['fire','light','dark'].includes(a))?1.3:a==='ice'&&['water','wood'].includes(b)?1.15:1;
 const locked=()=>{try{return Math.max(0,Math.ceil((localStorage.getItem('banUntil')-Date.now())/1000))||0}catch(e){return 0}};
-setInterval(()=>{const s=locked();$('start').disabled=$('again').disabled=s>0;$('start').textContent=s?`縛り中(あと${s}秒)`:'対戦を始める';$('again').textContent=s?`あと${s}秒`:'もう一度'},250);
+setInterval(()=>{const s=locked();$('start').disabled=s>0;$('start').textContent=s?`縛り中(あと${s}秒)`:'対戦を始める';$('again').textContent='メニューに戻る'},250);
 function show(id){if(id==='result'){$('ad').style.pointerEvents='none';setTimeout(()=>$('ad').style.pointerEvents='',2000)}document.documentElement.classList.toggle('fight',id==='battle');scrollTo(0,0);['setup','battle','result'].forEach(x=>$(x).hidden=x!==id)}
 
 let ac;
@@ -421,9 +423,9 @@ function menu(){
  $('meta').innerHTML=`<h2>${S.pt}pt</h2>${next?`次の杖まで累計あと${next[3]-S.total}pt`:'通常の杖はすべて解放済み'}`;
  $('rods').innerHTML=$('skills').innerHTML='';
  RODS.forEach((r,i)=>{if(!has(i)||i>=15)return;const row=document.createElement('div');row.id='row'+i;$('rods').append(row);
-  btn(`${S.rod===i?'✔ ':''}${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}`,S.rod===i,()=>{S.rod=i;save();menu()},row.id);
+  btn(`${S.rod===i?'✔ ':''}${rod(i)} ${r[4]?`${EL[r[4]].n}×2.5`:`×${r[1]}`}${limText('r'+i)}${i===0&&S.wood?` 鍛錬+${(S.wood*.05).toFixed(2)}%`:''}`,S.rod===i,()=>{S.rod=i;save();menu()},row.id);
   if(i){let sure=false;const d=btn('捨てる',false,()=>{if(!sure){sure=true;d.textContent='本当に捨てる';d.style.background='#c62f5a';return}discard(i)},row.id)}});
- drawnRows();fxRows();
+ drawnRows();fxRows();woodRow();
  S.own.forEach(k=>btn(`${SK[k][0]}${limText(k)}<br><small>${SK[k][1]}</small>`,S.eq.includes(k),()=>{S.eq=S.eq.includes(k)?S.eq.filter(x=>x!==k):[...S.eq,k].slice(-3);save();menu()},'skills'));
  if(!S.own.length)$('skills').textContent='ガチャで手に入ります';
  $('lv').innerHTML=Array.from({length:S.max},(_,i)=>`<option value="${i+1}">Lv.${i+1}</option>`).join('');$('lv').value=S.max;
@@ -954,6 +956,8 @@ function weissArt(x,t){
  P('#ffd45a',[[0,-30],[95,-75],[60,0],[20,14],[-20,14],[-60,0],[-95,-75]]);P('#3a1c55',[[-11,10],[11,10],[9,100],[-9,100]]);P('#fff',[[0,-22],[16,-6],[0,10],[-16,-6]]);
  x.fillStyle=c;for(let i=0;i<14;i++){const u=(t*.7+i/14)%1;leaf(x,Math.sin(i*5+t*3)*55,-u*340,7*(1-u)+2,i+t)}x.restore();
 }
+let wIcon='';
+function weissIcon(){if(!wIcon){const c=document.createElement('canvas');c.width=260;c.height=420;const x=c.getContext('2d');x.translate(200-520,320-720);weissArt(x,1);wIcon=c.toDataURL()}return wIcon}
 function weissSetup(){
  const {me,cpu}=g;g.weiss=S.rod===18;g.ate=0;if(!g.weiss)return;
  for(const k in g.cd)g.cd[k].b.remove();g.cd={};
@@ -975,7 +979,7 @@ function useW(k,b){
 }
 function weissRows(){
  const add=(id)=>{const d=document.createElement('div');d.id=id;d.style.flexWrap='wrap';$('rods').append(d);return d};
- if(S.weiss){add('wrow');btn(`${S.rod===18?'✔ ':''}⚔ ウィース ×2.7→3.15`,S.rod===18,()=>{S.rod=18;save();menu()},'wrow');
+ if(S.weiss){add('wrow');btn(`${S.rod===18?'✔ ':''}<img src="${weissIcon()}" width="36" alt=""> ウィース ×2.7→3.15`,S.rod===18,()=>{S.rod=18;save();menu()},'wrow');
   const box=$('wsk2');box.innerHTML='<h2>ウィース専用(2つまで)</h2><p>ウィース装備中は通常スキルが使えません</p>';
   for(const k of S.ws||[])btn(`☠${WS[k][0]}<br><small>${WS[k][1]}</small>`,(S.weq||[]).includes(k),()=>{const e=S.weq||[];S.weq=e.includes(k)?e.filter(x=>x!==k):[...e,k].slice(-2);save();menu()},'wsk2')}
  if(!S.fusion||S.weiss)return;const row=add('fuse');
@@ -1116,7 +1120,13 @@ function chestRows(draw){
  b.disabled=!S.keys;
  for(const m of [...(S.seals||[])].sort((a,b)=>b.r-a.r))btn(`${sealName(m)}<br><small>${sealText(m)}</small>`,S.seal===m.id,()=>{S.seal=S.seal===m.id?'':m.id;save();draw()},'rlist');
 }
+const plans=()=>S.bps||Array(S.bp||0).fill('x');
+function woodRow(){
+ const n=plans().length,d=document.createElement('div');d.id='wood';$('rods').append(d);
+ btn(`🪵 木の杖を鍛える(設計図10枚)<br><small>倍率+0.05% / 所持${n}枚 / 今の鍛錬+${((S.wood||0)*.05).toFixed(2)}%</small>`,false,()=>{const p=plans();if(p.length<10)return;p.splice(-10);S.bps=p;S.bp=p.length;S.wood=(S.wood||0)+1;save();menu()},'wood').disabled=n<10;
+}
 function sealSetup(foe,ghost){
+ if(S.rod===0&&S.wood)g.me.power*=1+S.wood*.0005;
  const m=(S.seals||[]).find(a=>a.id===S.seal);if(!m)return;const o=m.o;
  if(o.pow)g.me.power*=1+o.pow/100;if(o.grip)g.grip+=.7*o.grip/100;if(o.haste)g.me.delay*=Math.max(.5,1-o.haste/100);
  if(o.pos&&(!net||net.host))g.x=Math.min(.7,g.x+o.pos/100);if(o.surge)g.surge=g.me.delay+o.surge;g.ptUp=o.pt||0;g.dropUp=(o.drop||0)/100;
@@ -1141,7 +1151,7 @@ function crestDraw(t){
  const draw=()=>{m.innerHTML='<h2>ボスラッシュ</h2><p>勝つと次の階へ。5階ごとに報酬(初回のみ)。30階まで刻印と称号がもらえます</p><div id="rlist"></div><button class="close">閉じる</button>';
   const best=S.rushBest||0;m.querySelector('.close').onclick=()=>m.hidden=true;
   // 5階ごとの区切りから再開できる
-  for(const f of new Set([1,...(best>=30?[26]:[]),best-best%5+1]))btn(`${f}階から挑戦`,false,()=>{if(locked())return;m.hidden=true;startRush(f)},'rlist');
+  for(const f of new Set([1,...(best>=30?[26]:[]),best-best%5+1]))btn(`▶ ${f}階から挑戦`,false,()=>{if(locked())return;m.hidden=true;startRush(f)},'rlist').className='go';
   const p=document.createElement('p');p.textContent=`最高到達 ${best}階 / 刻印(1つ装備)`;$('rlist').append(p);
   CREST.forEach((c,i)=>{const own=i<crestCount(),b=btn(own?`${c[1]} ${c[0]}の刻印<br><small>${c[2]}</small>`:`🔒 ${(i+1)*5}階で解放`,S.crest===i,()=>{S.crest=S.crest===i?-1:i;save();draw()},'rlist');b.disabled=!own});chestRows(draw)};
  open.onclick=()=>{draw();m.hidden=false}}
