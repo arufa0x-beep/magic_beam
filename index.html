@@ -80,7 +80,7 @@ background:linear-gradient(#1a0b3acc,#1a0b3acc) padding-box,linear-gradient(90de
 </head>
 <body>
 <main>
-<h1>魔砲相克</h1><small>版 33</small>
+<h1>魔砲相克</h1><small>版 34</small>
 
 <section id="setup">
 <p>属性を選ぶ(水は火に、火は木に、木は水に強い。光と闇は互いに強い。氷は火・光・闇に弱く、水・木に少し強い)</p>
@@ -595,9 +595,10 @@ function metaDraw(dt){
  if((g.sayT-=dt)>0)text(g.say,185,36,'#ff9ee8');
 }
 function metaEnd(win){
+ dailyCount(win);
  $('next').hidden=true;$('retry').hidden=!!(g.foe||g.boss||net);
  S.streak=win?(S.streak||0)+1:0;
- const chain=win?Math.min(S.streak-1,10)*20:0,get=(win?100+g.lv*30:20)*(win&&g.v.vAllIn?2:1)+chain;S.pt+=get;S.total+=get;
+ const chain=win?Math.min(S.streak-1,10)*20:0,get=(win?100+g.lv*30:20)*(win&&g.v.vAllIn?2:1)+chain+Math.round((win?100+g.lv*30:20)*(g.ptUp||0)/100);S.pt+=get;S.total+=get;
  if(win)S.guAt=0;else if(g.v.vAllIn)S.pt=Math.max(0,S.pt-300);
  if(win&&!g.foe&&!g.boss){if(g.lv>=100)S.clear=1;if(g.lv>=150)S.clear2=1}
  if(win&&!g.foe&&g.lv>=250&&Math.random()<.1){const kinds=['x','big','short',...(g.lv>=350?['twin']:[]),...(g.lv>=450?['scythe']:[])];S.bps=[...(S.bps||Array(S.bp||0).fill('x')),kinds[rnd(kinds.length)|0]];S.bp=S.bps.length;cheer('合体武器の設計図を手に入れた!')}
@@ -608,7 +609,7 @@ function metaEnd(win){
  if(!g.foe&&!g.boss&&win&&g.lv===S.max&&S.max<500)S.max++;
  let extra='';
  if(g.boss&&win&&!g.rushF){S.pt+=1000;S.total+=1000;extra=' 討伐ボーナス+1000pt';
-  if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15+passive('bossdrop'))extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15+passive('bossdrop')){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dupW('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
+  if(SWORDBOSS.includes(g.boss.name)){if(Math.random()<.15+passive('bossdrop')+(g.dropUp||0))extra+=dropSword(g.boss.name,g.cpu.el)}else if(Math.random()<.15+passive('bossdrop')+(g.dropUp||0)){const i=9+g.boss.i;if(S.gr.includes(i))extra+=` / 杖が重複(${dupW('r'+i)})`;else{S.gr.push(i);extra+=` / 「${RODS[i][0]}」を手に入れた!`}}}
  save();menu();$('verdict').textContent+=` +${get}pt`+(S.streak>1?` (${S.streak}連勝 +${chain})`:'')+(!win&&g.v.vAllIn?' 全賭け -300pt':'')+extra;
  $('again').hidden=false;
  // Lv.20以上のCPUに勝つと15%でボス乱入
@@ -852,6 +853,9 @@ function fxDraw(t){
    if(i===0){ctx.font='bold 54px serif';ctx.fillStyle='#fff';ctx.fillText(S.fx===18?'鳳':'龍',x+s2,y)}}
   else{ctx.font=`${r*2.4}px serif`;ctx.fillText(shape,x,y)}
  }
+ if(S.fx>=20){ctx.strokeStyle=ctx.shadowColor=`hsl(${S.fx===20?t*200%360:S.fx===21?30+Math.sin(t*3)*20:220+t*90%140} 100% 70%)`;ctx.lineWidth=4;
+  for(let k=0;k<(S.fx-19)*2;k++){ctx.save();ctx.translate(...C);ctx.rotate(t*(k%2?-1.5:1.5)+k);const R=50+k*22;ctx.beginPath();for(let j=0;j<=6;j++)ctx.lineTo(Math.cos(j*2.094+(j>3?1.047:0))*R,Math.sin(j*2.094+(j>3?1.047:0))*R);ctx.stroke();ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();ctx.restore()}
+  if(S.fx>20)for(let k=0;k<7;k++){const px=(k*113+t*90)%720,G=ctx.createLinearGradient(0,0,0,600);G.addColorStop(0,'#fff0');G.addColorStop(1,ctx.strokeStyle+'');ctx.fillStyle=G;ctx.globalAlpha=.25+.2*Math.sin(t*6+k);ctx.fillRect(px,0,S.fx>21?34:18,600)}}
  ctx.restore();
 }
 const fxToday=()=>{const d=new Date().toDateString();if(S.fxDay!==d){S.fxDay=d;S.fxN=0}return S.fxN};
@@ -863,7 +867,7 @@ function fxRows(){
 }
 $('gfx').onclick=()=>{
  const own=S.fxs||[];if(S.pt<1e7||fxToday()>=2)return;
- const i=rnd(FX.length)|0,k='fx'+i;S.pt-=1e7;S.fxN++;let note='';
+ const i=rnd(20)|0,k='fx'+i;S.pt-=1e7;S.fxN++;let note='';
  if(!own.includes(i)){S.fxs=[...own,i];S.fx=i}else if((S.lb[k]||0)<50){S.lb[k]=(S.lb[k]||0)+10;note=` 被り! 威力+${S.lb[k]/10}%`}else{S.pt+=5e6;note=' 上限のため+500万pt'}
  save();menu();
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();gachaShow([`<b class="r r8">エフェクト「${FX[i][0]}」${note}</b>`])};
@@ -1078,7 +1082,7 @@ function bladeArt(x,c,t){
 // ボスラッシュと刻印
 let rushLv=0;
 const CREST=[['守護','⛨','敵の妨害(弱体化・呪言)を1回だけ無効','門番を越えし者'],['先駆','➶','詠唱と遅発の時間が半分','疾風の詠唱者'],['王者','♛','威力+8%','王を討つ者'],
-['刻時','⌛','オフラインの敵の撃ち始めが0.5秒遅れる','時を従える者'],['剛腕','✊','連打の上乗せの上限アップ','不屈の連撃手'],['覇者','✹','威力+15%','百戦の覇者']];
+['刻時','⌛','オフラインの敵の撃ち始めが1秒遅れる','時を従える者'],['剛腕','✊','連打の上乗せの上限アップ','不屈の連撃手'],['覇者','✹','威力+15%','百戦の覇者']];
 function startRush(f){
  const boss=BOSSES[(f-1)%BOSSES.length];leave();rushLv=Math.min(450,15+f*8);startGame(null,boss);rushLv=0;
  if(!g||g.done)return;g.rushF=f;$('info').textContent+=` | ボスラッシュ ${f}階`;say(`第${f}階層 ${boss[0]}`);
@@ -1095,7 +1099,7 @@ function rushEnd(win){
 const crestCount=()=>Math.min(CREST.length,(S.rushBest||0)/5|0);
 // 覇紋:開けるたびに効果と数値が変わる
 const RARE=[['N',55,1,1],['R',28,1,1.5],['SR',12,2,1.6],['SSR',4,3,1.8],['UR',1,3,2.5]];
-const OPT={pow:['威力',2,'%'],grip:['連打上限',4,'%'],haste:['詠唱短縮',6,'%'],slow:['敵の発射遅れ',.1,'秒'],ward:['妨害無効',.5,'回']};
+const OPT={pow:['威力',2,'%'],grip:['連打上限',4,'%'],haste:['詠唱短縮',6,'%'],slow:['敵の発射遅れ',.1,'秒'],ward:['妨害無効',.5,'回'],pos:['開始位置の優位',2,'%'],surge:['開幕の威力上昇',1,'秒'],pt:['獲得pt',6,'%'],drop:['ボスの武器ドロップ',1,'%']};
 const sealName=m=>`${RARE[m.r][0]}の覇紋`,sealText=m=>Object.entries(m.o).map(([k,v])=>`${OPT[k][0]}+${v}${OPT[k][2]}`).join(' / ');
 function rollSeal(){
  let x=rnd(100),r=0;while(x>=RARE[r][1]&&r<4)x-=RARE[r++][1];
@@ -1115,12 +1119,13 @@ function chestRows(draw){
 function sealSetup(foe,ghost){
  const m=(S.seals||[]).find(a=>a.id===S.seal);if(!m)return;const o=m.o;
  if(o.pow)g.me.power*=1+o.pow/100;if(o.grip)g.grip+=.7*o.grip/100;if(o.haste)g.me.delay*=Math.max(.5,1-o.haste/100);
+ if(o.pos&&(!net||net.host))g.x=Math.min(.7,g.x+o.pos/100);if(o.surge)g.surge=g.me.delay+o.surge;g.ptUp=o.pt||0;g.dropUp=(o.drop||0)/100;
  if(o.slow&&!foe&&!ghost)g.cpu.delay+=o.slow;g.wards=o.ward||0;
  $('info').textContent+=` | ${sealName(m)}`;
 }
 function crestSetup(foe,ghost){
  const i=S.crest??-1;Object.assign(g,{crest:i>=0&&i<crestCount()?i:-1,ward:0,wards:0,grip:0,rushF:0});const c=g.crest;if(c<0)return;
- if(c===0)g.ward=1;if(c===1)g.me.delay*=.5;if(c===2)g.me.power*=1.08;if(c===3&&!foe&&!ghost)g.cpu.delay+=.5;if(c===4)g.grip=.2;if(c===5)g.me.power*=1.15;
+ if(c===0)g.ward=1;if(c===1)g.me.delay*=.5;if(c===2)g.me.power*=1.08;if(c===3&&!foe&&!ghost)g.cpu.delay+=1;if(c===4)g.grip=.2;if(c===5)g.me.power*=1.15;
  $('info').textContent+=` | 称号:${CREST[c][3]}`;
 }
 function crestDraw(t){
@@ -1140,6 +1145,36 @@ function crestDraw(t){
   const p=document.createElement('p');p.textContent=`最高到達 ${best}階 / 刻印(1つ装備)`;$('rlist').append(p);
   CREST.forEach((c,i)=>{const own=i<crestCount(),b=btn(own?`${c[1]} ${c[0]}の刻印<br><small>${c[2]}</small>`:`🔒 ${(i+1)*5}階で解放`,S.crest===i,()=>{S.crest=S.crest===i?-1:i;save();draw()},'rlist');b.disabled=!own});chestRows(draw)};
  open.onclick=()=>{draw();m.hidden=false}}
+// ログインボーナスとデイリー任務
+FX.push(['七彩の環','✦','rainbow','orbit',40],['暁の羽衣','leaf','#ffb84d','spiral',60],['天地開闢','✹','rainbow','burst',70]);
+const LOGINFX={7:20,14:21,30:22};
+const today=()=>new Date().toDateString();
+const MISSION=[['play','対戦を3回する',3,500],['win','3回勝つ',3,800],['chant','詠唱して勝つ',1,600],['vow','縛りを2つ以上付けて勝つ',1,900],['boss','ボス(ラッシュ含む)に1回勝つ',1,1200],['streak','2連勝する',1,700]];
+const todays=()=>{let h=0;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;return [0,1,2].map(i=>MISSION[(h+i*(1+h%2))%MISSION.length])};
+function daily(){if(S.daily?.day!==today())S.daily={day:today(),c:{},got:[]};return S.daily}
+function dailyCount(win){
+ const c=daily().c,add=k=>c[k]=(c[k]||0)+1;add('play');if(!win)return;add('win');
+ if(g.chant)add('chant');if(Object.values(g.v).filter(Boolean).length>=2)add('vow');if(g.boss)add('boss');if((S.streak||0)>=1)add('streak');
+}
+function loginCheck(){
+ if(S.login?.day===today())return '';
+ const y=new Date();y.setDate(y.getDate()-1);
+ const n=S.login?.day===y.toDateString()?S.login.streak+1:1;S.login={day:today(),streak:n};
+ const pt=Math.min(n,14)*300;S.pt+=pt;let msg=`ログイン${n}日目! +${pt}pt`;
+ if(n%3===0){const k=Object.keys(UR),u=k[rnd(k.length)|0];S.ur.push(u);msg+=` / ウルトラ「${UR[u][0]}」`}
+ if(n%5===0){S.keys=(S.keys||0)+2;msg+=' / 覇者の鍵+2'}
+ const f=LOGINFX[n];if(f&&!(S.fxs||[]).includes(f)){S.fxs=[...(S.fxs||[]),f];S.fx=f;msg+=` / 限定エフェクト「${FX[f][0]}」`;cheer(`連続ログイン${n}日で限定エフェクト「${FX[f][0]}」を手に入れた!`)}
+ save();return msg;
+}
+{const m=document.createElement('div');m.id='mdaily';m.className='modal';m.hidden=true;document.body.append(m);
+ const open=document.createElement('button');open.innerHTML='📅<b>ボーナス・任務</b><small>毎日もらえる</small>';open.style.cssText='border-color:#5dffb0;background:#0d3d2a';$('menus').append(open);
+ const draw=news=>{const d=daily(),n=S.login?.streak||0;
+  m.innerHTML=`<h2>ログインボーナス</h2><p id="lmsg"></p><p>連続${n}日目。毎日+300ptずつ増えます(最大4200pt)。<br>3日ごとにウルトラ、5日ごとに鍵。<br>限定エフェクト:7日「七彩の環」・14日「暁の羽衣」・30日「天地開闢」</p><h2>今日の任務</h2><p>3つ全部受け取ると覇者の鍵+1</p><div id="mlist"></div><button class="close">閉じる</button>`;
+  $('lmsg').textContent=news||'今日の分は受け取り済みです';m.querySelector('.close').onclick=()=>m.hidden=true;
+  todays().forEach(([k,text,need,pt])=>{const have=Math.min(need,d.c[k]||0),got=d.got.includes(k);
+   const b=btn(`${text} ${have}/${need}<br><small>${got?'受け取り済み':`+${pt}pt`}</small>`,false,()=>{d.got.push(k);S.pt+=pt;if(d.got.length===3)S.keys=(S.keys||0)+1;save();menu();draw(news)},'mlist');b.disabled=got||have<need;b.style.width='100%'})};
+ open.onclick=()=>{draw(loginCheck());m.hidden=false};
+ const first=loginCheck();if(first){draw(first);m.hidden=false;menu()}}
 function newLine(t){const a=(rnd(4)|0)*Math.PI/4,x=260+rnd(200),y=430+rnd(110),dx=Math.cos(a)*170,dy=Math.sin(a)*170;
  return {at:t,p:Array.from({length:11},(_,i)=>[x-dx+dx*i/5,y-dy+dy*i/5]),hit:new Set()}}
 function swordDraw(t){
